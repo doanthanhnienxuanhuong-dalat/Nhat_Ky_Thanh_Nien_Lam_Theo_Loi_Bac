@@ -192,6 +192,10 @@ export default function SearchBar() {
                   <img
                     src={resolveImageUrl(item.cover_url)}
                     alt={item.title}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = resolveImageUrl('/images/thoi-hoa-lua/featured.jpg');
+                    }}
                     className="w-12 h-14 object-cover object-center rounded-lg shrink-0 border border-slate-200 shadow-2xs"
                   />
                   <div className="flex-1 min-w-0">

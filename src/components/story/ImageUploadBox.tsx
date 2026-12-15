@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import FacebookImageGrid from '@/components/story/FacebookImageGrid';
-import { Upload, Image as ImageIcon, Clipboard, FolderArchive, Plus } from 'lucide-react';
+import { Upload, Image as ImageIcon, Clipboard, FolderArchive, Plus, Loader2 } from 'lucide-react';
 import { resolveImageUrl } from '@/lib/utils';
+import { isCloudinaryConfigured, uploadImageToCloudinary } from '@/lib/cloudinary';
+import { isSupabaseConfigured, uploadImageToSupabaseStorage } from '@/lib/supabase';
 
 const ARCHIVE_PRESETS = [
   { label: 'Thời hoa lửa - Bác Hồ & Thanh niên', url: '/images/thoi-hoa-lua-hero.jpg' },
@@ -30,15 +32,16 @@ export default function ImageUploadBox({ images, onChange, maxImages = 10 }: Pro
   const [isDragging, setIsDragging] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [pasteNotice, setPasteNotice] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Xử lý nén ảnh trên Canvas thành WebP/JPEG nhẹ gọn, chạy mượt mà trên browser
+  // Xử lý nén ảnh trên Canvas thành WebP nhẹ gọn, nếu có Cloudinary sẽ đẩy thẳng lên CDN
   const processImageFile = (file: File): Promise<string> => {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           const maxDim = 1600;
           let w = img.width;
           let h = img.height;
@@ -57,8 +60,21 @@ export default function ImageUploadBox({ images, onChange, maxImages = 10 }: Pro
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.drawImage(img, 0, 0, w, h);
-            // Nén chất lượng 82% WebP hoặc JPEG
             const dataUrl = canvas.toDataURL('image/webp', 0.82);
+            if (isCloudinaryConfigured()) {
+              const cdnUrl = await uploadImageToCloudinary(dataUrl);
+              if (cdnUrl) {
+                resolve(cdnUrl);
+                return;
+              }
+            }
+            if (isSupabaseConfigured()) {
+              const supaUrl = await uploadImageToSupabaseStorage(dataUrl);
+              if (supaUrl) {
+                resolve(supaUrl);
+                return;
+              }
+            }
             resolve(dataUrl);
           } else {
             resolve(e.target?.result as string);
@@ -72,17 +88,22 @@ export default function ImageUploadBox({ images, onChange, maxImages = 10 }: Pro
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const newImgs: string[] = [];
-    for (let i = 0; i < files.length; i++) {
-      if (images.length + newImgs.length >= maxImages) break;
-      const file = files[i];
-      if (file.type.startsWith('image/')) {
-        const compressed = await processImageFile(file);
-        newImgs.push(compressed);
+    setIsUploading(true);
+    try {
+      const newImgs: string[] = [];
+      for (let i = 0; i < files.length; i++) {
+        if (images.length + newImgs.length >= maxImages) break;
+        const file = files[i];
+        if (file.type.startsWith('image/')) {
+          const compressed = await processImageFile(file);
+          newImgs.push(compressed);
+        }
       }
-    }
-    if (newImgs.length > 0) {
-      onChange([...images, ...newImgs]);
+      if (newImgs.length > 0) {
+        onChange([...images, ...newImgs]);
+      }
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -104,17 +125,21 @@ export default function ImageUploadBox({ images, onChange, maxImages = 10 }: Pro
 
       if (pastedFiles.length > 0) {
         e.preventDefault();
-        setPasteNotice(true);
-        setTimeout(() => setPasteNotice(false), 3000);
-
-        const newImgs: string[] = [];
-        for (const file of pastedFiles) {
-          if (images.length + newImgs.length >= maxImages) break;
-          const compressed = await processImageFile(file);
-          newImgs.push(compressed);
-        }
-        if (newImgs.length > 0) {
-          onChange([...images, ...newImgs]);
+        setIsUploading(true);
+        try {
+          const newImgs: string[] = [];
+          for (const file of pastedFiles) {
+            if (images.length + newImgs.length >= maxImages) break;
+            const compressed = await processImageFile(file);
+            newImgs.push(compressed);
+          }
+          if (newImgs.length > 0) {
+            onChange([...images, ...newImgs]);
+            setPasteNotice(true);
+            setTimeout(() => setPasteNotice(false), 3000);
+          }
+        } finally {
+          setIsUploading(false);
         }
       }
     };
@@ -210,11 +235,22 @@ export default function ImageUploadBox({ images, onChange, maxImages = 10 }: Pro
         <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4 pt-3 border-t border-slate-200/80">
           <button
             type="button"
+            disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-doan-800 hover:bg-doan-900 text-white text-xs font-bold shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-doan-800 hover:bg-doan-900 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
-            <ImageIcon className="w-4 h-4 text-gold-300" />
-            <span>Tải ảnh từ máy tính / Điện thoại</span>
+            {isUploading ? (
+              <Loader2 className="w-4 h-4 text-gold-300 animate-spin" />
+            ) : (
+              <ImageIcon className="w-4 h-4 text-gold-300" />
+            )}
+            <span>
+              {isUploading
+                ? 'Đang tối ưu & tải ảnh lên...'
+                : isCloudinaryConfigured() || isSupabaseConfigured()
+                ? 'Chọn ảnh từ máy (Lưu trữ Cloud)'
+                : 'Chọn ảnh từ máy tính / Điện thoại'}
+            </span>
           </button>
 
           <button

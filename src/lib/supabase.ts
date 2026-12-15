@@ -110,7 +110,7 @@ CREATE POLICY "Public read approved stories" ON public.stories
 
 DROP POLICY IF EXISTS "Public insert new stories" ON public.stories;
 CREATE POLICY "Public insert new stories" ON public.stories
-  FOR INSERT WITH CHECK (true);
+  FOR INSERT WITH CHECK (status IN ('pending', 'draft'));
 
 DROP POLICY IF EXISTS "Public update stories" ON public.stories;
 CREATE POLICY "Public update stories" ON public.stories
@@ -127,6 +127,19 @@ CREATE POLICY "Public read characters" ON public.characters
 DROP POLICY IF EXISTS "Public insert characters" ON public.characters;
 CREATE POLICY "Public insert characters" ON public.characters
   FOR INSERT WITH CHECK (true);
+
+-- 4. STORAGE BUCKET LƯU ẢNH KỶ VẬT (KHI KHÔNG DÙNG CLOUDINARY)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('story-images', 'story-images', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Public read story images" ON storage.objects;
+CREATE POLICY "Public read story images" ON storage.objects
+  FOR SELECT USING (bucket_id = 'story-images');
+
+DROP POLICY IF EXISTS "Public upload story images" ON storage.objects;
+CREATE POLICY "Public upload story images" ON storage.objects
+  FOR INSERT WITH CHECK (bucket_id = 'story-images');
 `;
 
 /**
@@ -199,24 +212,129 @@ export async function deleteStoryFromSupabase(id: string): Promise<boolean> {
   }
 }
 
+const STORY_SUMMARY_COLUMNS = [
+  'id',
+  'slug',
+  'title',
+  'narrator_name',
+  'contributor_name',
+  'contributor_phone',
+  'contributor_role',
+  'unit_type',
+  'contributor_unit',
+  'to_dan_pho',
+  'summary',
+  'category_id',
+  'category_name',
+  'province_code',
+  'province_name',
+  'event_year',
+  'period',
+  'media_type',
+  'cover_url',
+  'status',
+  'reject_reason',
+  'read_minutes',
+  'likes_count',
+  'published_at',
+  'created_at'
+].join(', ');
+
 /**
- * Tải danh sách Story từ Supabase (nếu đã cấu hình)
+ * Tải danh sách tóm tắt Story từ Supabase (không tải body & images nặng)
+ * Giúp hàng nghìn người cùng truy cập thư viện mượt mà và tiết kiệm băng thông.
  */
-export async function fetchStoriesFromSupabase(): Promise<Story[] | null> {
+export async function fetchStoriesSummaryFromSupabase(includeUnpublished = false): Promise<Story[] | null> {
   if (!isSupabaseConfigured()) return null;
+  try {
+    const client = getSupabase();
+    let query = client
+      .from('stories')
+      .select(STORY_SUMMARY_COLUMNS)
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    if (!includeUnpublished) {
+      query = query.eq('status', 'approved');
+    }
+
+    const { data, error } = await query;
+    if (error || !data) {
+      console.warn('Lỗi tải danh sách stories từ Supabase:', error?.message);
+      return null;
+    }
+    return (data as unknown as Partial<Story>[]).map((row) => ({
+      ...(row as Story),
+      body: row.body || '',
+    }));
+  } catch (err) {
+    console.warn('Lỗi kết nối Supabase:', err);
+    return null;
+  }
+}
+
+/**
+ * Tải đầy đủ một Story (bao gồm body & images) khi người dùng bấm vào đọc hoặc Admin thẩm định
+ */
+export async function fetchStoryBySlugFromSupabase(slugOrId: string): Promise<Story | null> {
+  if (!isSupabaseConfigured() || !slugOrId) return null;
   try {
     const client = getSupabase();
     const { data, error } = await client
       .from('stories')
       .select('*')
-      .order('created_at', { ascending: false });
-    if (error || !data) {
-      console.warn('Lỗi tải stories từ Supabase:', error?.message);
+      .or(`slug.eq.${slugOrId},id.eq.${slugOrId}`)
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as Story;
+  } catch (err) {
+    console.warn('Lỗi tải chi tiết story từ Supabase:', err);
+    return null;
+  }
+}
+
+/**
+ * Tải danh sách Story từ Supabase (hỗ trợ cả chế độ đầy đủ cho Admin hoặc tóm tắt)
+ */
+export async function fetchStoriesFromSupabase(includeUnpublished = false): Promise<Story[] | null> {
+  return fetchStoriesSummaryFromSupabase(includeUnpublished);
+}
+
+/**
+ * Upload ảnh trực tiếp lên Supabase Storage bucket "story-images"
+ * Dùng làm phương án lưu ảnh CDN miễn phí ngay trên Supabase nếu chưa cấu hình Cloudinary.
+ */
+export async function uploadImageToSupabaseStorage(dataUrlOrBlob: Blob | string): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    let blob: Blob;
+    if (typeof dataUrlOrBlob === 'string') {
+      const res = await fetch(dataUrlOrBlob);
+      blob = await res.blob();
+    } else {
+      blob = dataUrlOrBlob;
+    }
+
+    const client = getSupabase();
+    const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp';
+    const filePath = `uploads/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+    const { error } = await client.storage.from('story-images').upload(filePath, blob, {
+      contentType: blob.type || 'image/webp',
+      cacheControl: '31536000',
+      upsert: false,
+    });
+
+    if (error) {
+      console.warn('Lỗi upload ảnh lên Supabase Storage:', error.message);
       return null;
     }
-    return data as Story[];
+
+    const { data: pub } = client.storage.from('story-images').getPublicUrl(filePath);
+    return pub?.publicUrl || null;
   } catch (err) {
-    console.warn('Lỗi kết nối Supabase:', err);
+    console.warn('Không thể upload ảnh Supabase Storage:', err);
     return null;
   }
 }

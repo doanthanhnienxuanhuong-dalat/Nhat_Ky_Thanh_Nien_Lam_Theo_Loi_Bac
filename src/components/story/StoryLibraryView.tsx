@@ -55,6 +55,7 @@ export default function StoryLibraryView() {
   const [keyword, setKeyword] = useState('');
   const [selectedCat, setSelectedCat] = useState('all');
   const [selectedPeriod, setSelectedPeriod] = useState('all');
+  const [selectedUnitName, setSelectedUnitName] = useState('');
   const [selectedUnitType, setSelectedUnitType] = useState<'all' | 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen'>('all');
   const [stories, setStories] = useState<Story[]>([]);
   const [filterFavOnly, setFilterFavOnly] = useState(false);
@@ -99,6 +100,10 @@ export default function StoryLibraryView() {
       if (periodParam) {
         setSelectedPeriod(periodParam);
       }
+      const unitParam = urlParams.get('unit');
+      if (unitParam) {
+        setSelectedUnitName(unitParam);
+      }
       const qParam = urlParams.get('q');
       if (qParam) {
         setKeyword(qParam);
@@ -113,10 +118,11 @@ export default function StoryLibraryView() {
   // Đặt lại số bài hiển thị về 18 khi thay đổi bộ lọc
   useEffect(() => {
     setVisibleCount(18);
-  }, [keyword, selectedCat, selectedPeriod, selectedUnitType, filterFavOnly]);
+  }, [keyword, selectedCat, selectedPeriod, selectedUnitName, selectedUnitType, filterFavOnly]);
 
   const filteredStories = useMemo(() => {
     const cleanKey = removeTones(keyword.trim());
+    const cleanUnitParam = removeTones(selectedUnitName.trim());
     const favIds = filterFavOnly ? getFavoriteStoryIds() : [];
 
     return stories.filter((s) => {
@@ -128,6 +134,12 @@ export default function StoryLibraryView() {
       }
       if (selectedPeriod !== 'all' && s.period !== selectedPeriod) {
         return false;
+      }
+      if (cleanUnitParam) {
+        const u = removeTones(s.contributor_unit || s.to_dan_pho || '');
+        if (!u.includes(cleanUnitParam)) {
+          return false;
+        }
       }
       if (selectedUnitType !== 'all') {
         const unitBadge = getUnitBadge(s.contributor_unit || s.to_dan_pho);
@@ -146,7 +158,7 @@ export default function StoryLibraryView() {
       }
       return true;
     });
-  }, [stories, keyword, selectedCat, selectedPeriod, selectedUnitType, filterFavOnly]);
+  }, [stories, keyword, selectedCat, selectedPeriod, selectedUnitName, selectedUnitType, filterFavOnly]);
 
   const activeCategory = CATEGORY_OPTIONS.find((c) => c.id === selectedCat) || CATEGORY_OPTIONS[0];
   const activeUnit = UNIT_OPTIONS.find((u) => u.id === selectedUnitType) || UNIT_OPTIONS[0];
@@ -154,19 +166,20 @@ export default function StoryLibraryView() {
   const resetFilters = () => {
     setSelectedCat('all');
     setSelectedPeriod('all');
+    setSelectedUnitName('');
     setSelectedUnitType('all');
     setKeyword('');
     setFilterFavOnly(false);
     setOpenDropdown(null);
   };
 
-  const hasActiveFilter = selectedCat !== 'all' || selectedPeriod !== 'all' || selectedUnitType !== 'all' || keyword.trim() !== '' || filterFavOnly;
+  const hasActiveFilter = selectedCat !== 'all' || selectedPeriod !== 'all' || selectedUnitName.trim() !== '' || selectedUnitType !== 'all' || keyword.trim() !== '' || filterFavOnly;
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
       
-      {/* ================= BỘ LỌC TỔNG HỢP CAO CẤP (THANH TÌM KIẾM BÊN TRÁI + DROPDOWN TÙY BIẾN) ================= */}
-      <div className="bg-white/95 backdrop-blur-md p-4 sm:p-5 rounded-3xl border border-stone-200/90 shadow-xs space-y-4">
+      {/* ================= BỘ LỌC TỔNG HỢP (THANH TÌM KIẾM BÊN TRÁI + DROPDOWN NỔI LỚP TRÊN z-30) ================= */}
+      <div className="relative z-30 bg-white p-4 sm:p-5 rounded-3xl border border-stone-200 shadow-xs space-y-4">
         
         {/* HÀNG TRÊN: THANH TÌM KIẾM BÊN TRÁI + 2 DROPDOWN BỘ LỌC BÊN PHẢI */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
@@ -338,6 +351,17 @@ export default function StoryLibraryView() {
               </button>
             )}
 
+            {selectedUnitName && (
+              <button
+                type="button"
+                onClick={() => setSelectedUnitName('')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 font-semibold transition-colors cursor-pointer"
+              >
+                <span>Đơn vị: {selectedUnitName}</span>
+                <span>✕</span>
+              </button>
+            )}
+
             {/* Nút đặt lại bộ lọc */}
             {hasActiveFilter && (
               <button
@@ -352,11 +376,8 @@ export default function StoryLibraryView() {
           </div>
 
           {/* Đếm số câu chuyện đang hiển thị */}
-          <div className="flex items-center gap-2 text-stone-500 font-medium ml-auto">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>
-              Hiển thị <strong className="text-red-800 font-bold text-sm">{filteredStories.length}</strong> câu chuyện đã xuất bản
-            </span>
+          <div className="text-stone-500 font-medium ml-auto">
+            Hiển thị <strong className="text-red-800 font-bold text-sm">{filteredStories.length}</strong> câu chuyện đã xuất bản
           </div>
 
         </div>
@@ -382,7 +403,7 @@ export default function StoryLibraryView() {
           </button>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="relative z-10 space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
             {filteredStories.slice(0, visibleCount).map((story) => {
               const badge = getUnitBadge(story.contributor_unit || story.to_dan_pho);
@@ -397,19 +418,23 @@ export default function StoryLibraryView() {
                       src={resolveImageUrl(story.cover_url)}
                       alt={story.title}
                       loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = resolveImageUrl('/images/thoi-hoa-lua/featured.jpg');
+                      }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     />
                     <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
 
                     {/* Huy hiệu đơn vị đóng góp ở góc trên bên trái */}
                     <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border backdrop-blur-xs shadow-md ${badge.colorClass}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border shadow-sm ${badge.colorClass}`}>
                         {badge.text}
                       </span>
                     </div>
 
                     {/* Chuyên mục ở góc dưới bên phải ảnh */}
-                    <div className="absolute bottom-2.5 right-3 text-[10px] font-bold text-amber-200/90 bg-black/60 px-2 py-0.5 rounded-md backdrop-blur-xs">
+                    <div className="absolute bottom-2.5 right-3 text-[10px] font-bold text-amber-100 bg-black/70 px-2.5 py-0.5 rounded-md">
                       {story.category_name || 'Học tập lời Bác'}
                     </div>
                   </div>
@@ -418,9 +443,8 @@ export default function StoryLibraryView() {
                   <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-3">
                     <div>
                       {/* Tên đơn vị / Địa danh */}
-                      <div className="text-[11px] font-semibold text-stone-400 mb-1 flex items-center gap-1">
-                        <span>🏛️</span>
-                        <span className="truncate">{story.contributor_unit || story.to_dan_pho || 'Phường Xuân Hương — Đà Lạt'}</span>
+                      <div className="text-[11px] font-semibold text-stone-500 mb-1 truncate">
+                        {story.contributor_unit || story.to_dan_pho || 'Phường Xuân Hương — Đà Lạt'}
                       </div>
 
                       <h3 className="font-serif font-black text-stone-900 text-base leading-snug group-hover:text-red-700 transition-colors line-clamp-2">

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { getApprovedStories, syncStoriesFromSupabase, type Story } from '@/lib/storage';
+import { withBase } from '@/lib/utils';
 import {
   TDP_UNITS,
   SCHOOL_UNITS,
@@ -238,7 +239,13 @@ export default function LeaderboardSection() {
                   </span>
                 </td>
                 <td className="py-3 px-4">
-                  <div className="font-bold text-stone-900 text-sm">{item.name}</div>
+                  <a
+                    href={withBase(`/thu-vien?unit=${encodeURIComponent(item.name)}`)}
+                    className="font-bold text-stone-900 hover:text-red-700 text-sm transition-colors inline-flex items-center gap-1 group"
+                  >
+                    <span>{item.name}</span>
+                    <span className="text-xs text-red-700 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                  </a>
                   <div className="text-[11px] text-stone-400">
                     {activeConfig.subLabel}
                   </div>

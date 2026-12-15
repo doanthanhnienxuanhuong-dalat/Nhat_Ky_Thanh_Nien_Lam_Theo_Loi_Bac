@@ -65,6 +65,10 @@ export default function FeaturedStoryCarousel({ stories }: Props) {
           <img
             src={resolveImageUrl(currentStory.cover_url)}
             alt={currentStory.title}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = resolveImageUrl('/images/thoi-hoa-lua/featured.jpg');
+            }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-red-700/90 text-amber-200 text-xs font-bold shadow backdrop-blur-xs">

@@ -47,7 +47,7 @@ export interface Story {
 }
 
 import { getCurrentSession, type UserAccount } from './auth';
-import { fetchStoriesFromSupabase, isSupabaseConfigured } from './supabase';
+import { fetchStoriesSummaryFromSupabase, fetchStoryBySlugFromSupabase, isSupabaseConfigured } from './supabase';
 import cauchuyenlichsuStories from '@/data/cauchuyenlichsu_stories.json';
 
 export type UserSession = UserAccount;
@@ -613,23 +613,62 @@ export function isLocalBrowserStory(storyId: string): boolean {
   );
 }
 
-// 1.1. ĐỒNG BỘ DỮ LIỆU TỪ SUPABASE CLOUD VỀ CLIENT
+// 1.1. ĐỒNG BỘ DỮ LIỆU TỪ SUPABASE CLOUD VỀ CLIENT (NHẸ GỌN, CHỐNG TẢI DỮ LIỆU THỪA)
 let _lastCloudSyncAt = 0;
-export async function syncStoriesFromSupabase(force = false): Promise<Story[]> {
+let _lastCloudSyncIncludedAll = false;
+export async function syncStoriesFromSupabase(force = false, includeAllForAdmin = false): Promise<Story[]> {
   if (typeof window === 'undefined' || !isSupabaseConfigured()) {
     return getAllStories();
   }
-  // Tránh gọi lặp lại quá dày trong 5 giây trừ khi ép buộc
-  if (!force && Date.now() - _lastCloudSyncAt < 5000) {
+  const needUpgradeToAdmin = includeAllForAdmin && !_lastCloudSyncIncludedAll;
+  if (!force && !needUpgradeToAdmin && Date.now() - _lastCloudSyncAt < 5000) {
     return getAllStories();
   }
   _lastCloudSyncAt = Date.now();
-  const cloud = await fetchStoriesFromSupabase();
+  if (includeAllForAdmin) _lastCloudSyncIncludedAll = true;
+
+  const cloud = await fetchStoriesSummaryFromSupabase(includeAllForAdmin);
   if (cloud && Array.isArray(cloud)) {
-    writeJsonSafe(STORAGE_KEY_CLOUD_STORIES, cloud);
+    // Giữ lại body/images đã tải đầy đủ trước đó nếu bản summary trả về body rỗng
+    const existingMap = new Map(readJsonArray<Story>(STORAGE_KEY_CLOUD_STORIES).map((s) => [s.id, s]));
+    const mergedCloud = cloud.map((row) => {
+      const prev = existingMap.get(row.id);
+      if (prev && (!row.body || row.body.trim() === '') && prev.body) {
+        return {
+          ...row,
+          body: prev.body,
+          images: row.images && row.images.length > 0 ? row.images : prev.images,
+        };
+      }
+      return row;
+    });
+    writeJsonSafe(STORAGE_KEY_CLOUD_STORIES, mergedCloud);
     window.dispatchEvent(new Event('stories-changed'));
   }
   return getAllStories();
+}
+
+// 1.2. TẢI ĐẦY ĐỦ NỘI DUNG + ẢNH CỦA MỘT BÀI VIẾT (KHI ĐỌC HOẶC DUYỆT)
+export async function loadFullStoryBySlug(slugOrId: string): Promise<Story | null> {
+  const local = getAllStories().find((s) => s.slug === slugOrId || s.id === slugOrId) || null;
+  if (local && local.body && local.body.trim().length > 0 && (!isSupabaseConfigured() || SEED_ID_SET.has(local.id))) {
+    return local;
+  }
+
+  const remote = await fetchStoryBySlugFromSupabase(slugOrId);
+  if (remote && typeof window !== 'undefined') {
+    const cloudList = readJsonArray<Story>(STORAGE_KEY_CLOUD_STORIES);
+    const idx = cloudList.findIndex((s) => s.id === remote.id);
+    if (idx >= 0) {
+      cloudList[idx] = remote;
+    } else {
+      cloudList.unshift(remote);
+    }
+    writeJsonSafe(STORAGE_KEY_CLOUD_STORIES, cloudList);
+    window.dispatchEvent(new Event('stories-changed'));
+    return remote;
+  }
+  return local;
 }
 
 export const DEFAULT_CHARACTERS: HistoricalCharacter[] = [

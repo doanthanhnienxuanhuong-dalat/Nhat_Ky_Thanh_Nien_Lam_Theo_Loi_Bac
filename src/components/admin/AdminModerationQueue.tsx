@@ -5,6 +5,7 @@ import {
   deleteStory,
   getCurrentUser,
   syncStoriesFromSupabase,
+  loadFullStoryBySlug,
   type Story, 
   type UserSession 
 } from '@/lib/storage';
@@ -47,7 +48,7 @@ export default function AdminModerationQueue() {
 
   useEffect(() => {
     loadData();
-    syncStoriesFromSupabase(true).then(loadData).catch(() => {});
+    syncStoriesFromSupabase(true, true).then(loadData).catch(() => {});
     window.addEventListener('stories-changed', loadData);
     window.addEventListener('auth-changed', loadData);
     return () => {
@@ -159,7 +160,16 @@ export default function AdminModerationQueue() {
     draft: stories.filter((s) => s.status === 'draft').length,
   };
 
+  const handleOpenReview = async (story: Story) => {
+    setReviewStory(story);
+    const full = await loadFullStoryBySlug(story.slug || story.id);
+    if (full) {
+      setReviewStory(full);
+    }
+  };
+
   const handleApprove = async (id: string, title: string) => {
+    await loadFullStoryBySlug(id);
     const success = updateStoryStatus(id, 'approved');
     if (!success) {
       alert('Lỗi: Thao tác duyệt bài không thành công.');
@@ -182,6 +192,7 @@ export default function AdminModerationQueue() {
       'Tư liệu cần bổ sung thêm căn cứ xác thực và hình ảnh rõ nét hơn.'
     );
     if (reason !== null) {
+      await loadFullStoryBySlug(id);
       updateStoryStatus(id, 'rejected', reason);
       const updated = getAllStories().find((s) => s.id === id);
       if (updated) {
@@ -212,6 +223,7 @@ export default function AdminModerationQueue() {
   const handleBatchApprove = async () => {
     if (selectedIds.length === 0) return;
     for (const id of selectedIds) {
+      await loadFullStoryBySlug(id);
       updateStoryStatus(id, 'approved');
       const updated = getAllStories().find((s) => s.id === id);
       if (updated) {
@@ -481,7 +493,7 @@ export default function AdminModerationQueue() {
                 <div className="flex items-center gap-2 shrink-0 justify-end pt-2 md:pt-0 border-t md:border-t-0 border-stone-100">
                   <button
                     type="button"
-                    onClick={() => setReviewStory(story)}
+                    onClick={() => handleOpenReview(story)}
                     className="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold flex items-center gap-1"
                   >
                     <Eye className="w-3.5 h-3.5" />

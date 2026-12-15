@@ -78,8 +78,17 @@ CREATE TABLE IF NOT EXISTS public.stories (
 -- CẤP QUYỀN TRUY CẬP ROW LEVEL SECURITY (RLS)
 ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read stories" ON public.stories FOR SELECT USING (true);
-CREATE POLICY "Public insert stories" ON public.stories FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public update stories" ON public.stories FOR UPDATE USING (true);</code></pre>
+CREATE POLICY "Public insert stories" ON public.stories FOR INSERT WITH CHECK (status IN ('pending', 'draft'));
+CREATE POLICY "Public update stories" ON public.stories FOR UPDATE USING (true);
+CREATE POLICY "Public delete stories" ON public.stories FOR DELETE USING (true);
+
+-- BUCKET LƯU ẢNH KỶ VẬT TRỰC TIẾP TRÊN SUPABASE STORAGE
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('story-images', 'story-images', true)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE POLICY "Public read story images" ON storage.objects FOR SELECT USING (bucket_id = 'story-images');
+CREATE POLICY "Public upload story images" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'story-images');</code></pre>
             <button
               onclick="navigator.clipboard.writeText(this.previousElementSibling.innerText); alert('Đã sao chép mã SQL vào bộ nhớ tạm!');"
               class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold shadow"

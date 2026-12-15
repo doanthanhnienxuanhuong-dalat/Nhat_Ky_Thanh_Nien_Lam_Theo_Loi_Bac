@@ -3,7 +3,7 @@ import {
   getAllStories,
   getCurrentUser,
   isLocalBrowserStory,
-  syncStoriesFromSupabase,
+  loadFullStoryBySlug,
   type Story
 } from '@/lib/storage';
 import { formatDate, withBase, resolveImageUrl } from '@/lib/utils';
@@ -52,11 +52,24 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
     };
 
     resolveStory();
-    setLoading(false);
-
-    syncStoriesFromSupabase()
-      .then(resolveStory)
-      .catch(() => {});
+    if (slug) {
+      loadFullStoryBySlug(slug)
+        .then((full) => {
+          if (full) {
+            setStory(full);
+            const user = getCurrentUser();
+            const allowed =
+              full.status === 'approved' ||
+              user.role === 'admin' ||
+              isLocalBrowserStory(full.id);
+            setCanPreviewUnpublished(allowed);
+          }
+          setLoading(false);
+        })
+        .catch(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
 
     window.addEventListener('stories-changed', resolveStory);
     window.addEventListener('auth-changed', resolveStory);

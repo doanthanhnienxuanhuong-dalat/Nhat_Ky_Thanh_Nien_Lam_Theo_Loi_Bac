@@ -13,17 +13,14 @@ import {
 import { saveStoryToSupabase } from '@/lib/supabase';
 import { withBase, resolveImageUrl } from '@/lib/utils';
 import ImageUploadBox from '@/components/story/ImageUploadBox';
-import { 
-  Send, 
-  CheckCircle2, 
-  AlertCircle, 
-  User, 
-  Phone, 
-  Building2, 
-  GraduationCap, 
-  Users, 
-  Sparkles,
-  ArrowRight,
+import {
+  Send,
+  AlertCircle,
+  User,
+  Phone,
+  Building2,
+  GraduationCap,
+  Users,
   BookOpen,
   ShieldCheck,
   Eye,
@@ -33,19 +30,49 @@ import {
   Calendar,
   ChevronDown,
   Shield,
-  Briefcase
+  Briefcase,
+  Check
 } from 'lucide-react';
 
+const UNIT_GROUPS: Array<{
+  id: Exclude<UnitType, 'other'>;
+  label: string;
+  selectLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+  accentClass: string;
+}> = [
+  { id: 'tdp', label: '37 Tổ Dân Phố', selectLabel: 'Chọn Tổ Dân Phố', icon: Building2, accentClass: 'text-red-700' },
+  { id: 'school', label: 'Khối Trường Học', selectLabel: 'Chọn Trường Học', icon: GraduationCap, accentClass: 'text-blue-700' },
+  { id: 'teacher', label: 'Chi đoàn Giáo viên', selectLabel: 'Chọn Chi đoàn Giáo viên', icon: BookOpen, accentClass: 'text-purple-700' },
+  { id: 'military', label: 'Lực lượng Vũ trang', selectLabel: 'Chọn Đơn vị Vũ trang', icon: Shield, accentClass: 'text-orange-700' },
+  { id: 'business', label: 'Cơ quan & Doanh nghiệp', selectLabel: 'Chọn Cơ quan / Doanh nghiệp', icon: Briefcase, accentClass: 'text-indigo-700' },
+  { id: 'citizen', label: 'Nhân dân & Khác', selectLabel: 'Chọn Nhóm Nhân chứng / Người dân', icon: Users, accentClass: 'text-emerald-700' }
+];
+
+const PERIOD_OPTIONS = [
+  { id: '1989-nay', label: '1989 - Nay: Thời kỳ Đổi mới & Xây dựng quê hương' },
+  { id: '1975-1988', label: '1975 - 1988: Bảo vệ Biên giới & Biển đảo' },
+  { id: '1955-1975', label: '1955 - 1975: Kháng chiến chống Mỹ cứu nước' },
+  { id: '1945-1954', label: '1945 - 1954: Kháng chiến chống thực dân Pháp' },
+  { id: '1945-truoc', label: 'Trước 1945: Thời kỳ dựng Đảng, lập Đội' }
+];
+
+const CATEGORY_MAP: Record<string, string> = {
+  'hoc-tap-bac': 'Học tập & Làm theo lời Bác',
+  'dia-chi-do': 'Địa chỉ Đỏ & Di tích Đà Lạt',
+  'phong-trao-doan': 'Tuổi trẻ Phường Xuân Hương',
+  'thanh-nien-xung-phong': 'Thanh niên xung phong & Tiên phong',
+  'tinh-nguyen': 'Những lá thư thời hoa lửa',
+  'bien-dao': 'Bảo vệ chủ quyền Biển đảo',
+};
+
 export default function StorySubmitForm() {
-  // Mode: 'edit' (Soạn thảo) | 'preview' (Xem trước)
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
 
-  // 1. Thông tin người gửi & Đơn vị đóng góp
+  // 1. Người gửi & Đơn vị
   const [contributorName, setContributorName] = useState('');
   const [contributorPhone, setContributorPhone] = useState('');
   const [contributorRole, setContributorRole] = useState('Đoàn viên thanh niên');
-  
-  // Khối đơn vị: 6 khối đóng góp
   const [unitGroup, setUnitGroup] = useState<Exclude<UnitType, 'other'>>('tdp');
   const [selectedUnit, setSelectedUnit] = useState<string>(TDP_UNITS[0]);
   const [customUnit, setCustomUnit] = useState('');
@@ -53,20 +80,14 @@ export default function StorySubmitForm() {
   // 2. Nội dung câu chuyện
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('hoc-tap-bac');
+  const [period, setPeriod] = useState('1989-nay');
   const [narrator, setNarrator] = useState('');
   const [summary, setSummary] = useState('');
   const [body, setBody] = useState('');
-  const [period, setPeriod] = useState('Kháng chiến chống Mỹ (1954 - 1975)');
-
-  // 3. Hình ảnh tư liệu
-  const [images, setImages] = useState<string[]>([
-    '/images/thoi-hoa-lua-hero.jpg'
-  ]);
-
-  // 4. Cam kết
+  const [images, setImages] = useState<string[]>(['/images/thoi-hoa-lua-hero.jpg']);
   const [committed, setCommitted] = useState(true);
 
-  // 5. Trạng thái phản hồi
+  // 3. Phản hồi gửi bài
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -83,12 +104,10 @@ export default function StorySubmitForm() {
     }
   };
 
-  // Cập nhật đơn vị mặc định khi đổi nhóm
   useEffect(() => {
     setSelectedUnit(getUnitsForGroup()[0]);
   }, [unitGroup]);
 
-  // Tính số lượng từ và thời gian đọc ước tính
   const fullText = `${title} ${summary} ${body}`;
   const wordCount = fullText.trim() ? fullText.trim().split(/\s+/).filter(Boolean).length : 0;
   const estimatedReadTime = Math.max(1, Math.ceil(wordCount / 180));
@@ -105,34 +124,25 @@ export default function StorySubmitForm() {
     return selectedUnit;
   };
 
-  const categoryMap: Record<string, string> = {
-    'hoc-tap-bac': 'Học tập & Làm theo lời Bác',
-    'dia-chi-do': 'Địa chỉ Đỏ & Di tích Đà Lạt',
-    'phong-trao-doan': 'Tuổi trẻ Phường Xuân Hương',
-    'thanh-nien-xung-phong': 'Thanh niên xung phong & Tiên phong',
-    'tinh-nguyen': 'Những lá thư thời hoa lửa',
-    'bien-dao': 'Bảo vệ chủ quyền Biển đảo',
-  };
-
   const validateForm = () => {
     if (!contributorName.trim()) {
-      showToast('⚠️ Vui lòng nhập Họ và tên của bạn để Ban Biên tập ghi nhận tác giả.');
+      showToast('Vui lòng nhập Họ và tên người gửi.');
       return false;
     }
     if (!contributorPhone.trim()) {
-      showToast('⚠️ Vui lòng cung cấp Số điện thoại hoặc Zalo để xác thực thông tin khi cần.');
+      showToast('Vui lòng nhập Số điện thoại hoặc Zalo để Ban Biên tập liên hệ khi cần.');
       return false;
     }
     if (!title.trim()) {
-      showToast('⚠️ Vui lòng nhập Tiêu đề câu chuyện.');
+      showToast('Vui lòng nhập Tiêu đề câu chuyện.');
       return false;
     }
     if (!summary.trim() && !body.trim()) {
-      showToast('⚠️ Vui lòng nhập Nội dung câu chuyện hoặc tóm tắt.');
+      showToast('Vui lòng nhập nội dung câu chuyện.');
       return false;
     }
     if (!committed) {
-      showToast('⚠️ Vui lòng tích chọn cam kết tính trung thực của tư liệu trước khi gửi.');
+      showToast('Vui lòng xác nhận tính trung thực của tư liệu trước khi gửi.');
       return false;
     }
     return true;
@@ -140,8 +150,18 @@ export default function StorySubmitForm() {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-
+    if (isSubmitting) return;
     if (!validateForm()) return;
+
+    if (typeof window !== 'undefined') {
+      const lastSubmit = Number(localStorage.getItem('dtn_last_submit_at') || '0');
+      const elapsed = Date.now() - lastSubmit;
+      if (lastSubmit > 0 && elapsed < 25000) {
+        const waitSec = Math.ceil((25000 - elapsed) / 1000);
+        showToast(`Vui lòng đợi ${waitSec} giây trước khi gửi bài tiếp theo.`);
+        return;
+      }
+    }
 
     setIsSubmitting(true);
     const finalUnit = getFinalUnitName();
@@ -154,24 +174,25 @@ export default function StorySubmitForm() {
       contributor_role: contributorRole,
       unit_type: unitGroup,
       contributor_unit: finalUnit,
-      to_dan_pho: unitGroup === 'tdp' ? finalUnit : (finalUnit + ' — P. Xuân Hương'),
+      to_dan_pho: unitGroup === 'tdp' ? finalUnit : `${finalUnit} — P. Xuân Hương`,
       summary: summary.trim() || title.trim(),
       body: body.trim() || summary.trim(),
       category_id: category,
-      category_name: categoryMap[category] || 'Học tập & Làm theo lời Bác',
+      category_name: CATEGORY_MAP[category] || 'Học tập & Làm theo lời Bác',
       province_code: 'LD',
       province_name: 'Phường Xuân Hương — Đà Lạt',
-      period: period,
+      period,
       cover_url: images[0] || '/images/thoi-hoa-lua-hero.jpg',
-      images: images
+      images
     };
 
     try {
-      // Lưu với trạng thái pending - CHỜ DUYỆT (không hiển thị ngay)
       const saved = submitNewStory(newStoryData, 'pending');
-
-      // Đồng bộ Supabase nếu có
       await saveStoryToSupabase(saved);
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('dtn_last_submit_at', String(Date.now()));
+      }
 
       setIsSubmitting(false);
       setCreatedStory(saved);
@@ -179,141 +200,118 @@ export default function StorySubmitForm() {
     } catch (err) {
       console.error('Error submitting story:', err);
       setIsSubmitting(false);
-      showToast('⚠️ Có lỗi xảy ra trong quá trình gửi. Vui lòng thử lại!');
+      showToast('Có lỗi xảy ra khi gửi bài. Vui lòng thử lại.');
     }
   };
 
   const finalUnitName = getFinalUnitName();
   const unitBadge = getUnitBadge(finalUnitName);
+  const currentGroupMeta = UNIT_GROUPS.find((g) => g.id === unitGroup)!;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-16">
-      
-      {/* Toast thông báo */}
+    <div className="max-w-4xl mx-auto space-y-6 pb-16">
+
+      {/* Toast thông báo gọn gàng */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-stone-900 text-amber-100 px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/40 text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-bounce">
+        <div className="fixed bottom-6 right-6 z-50 bg-stone-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-stone-700 text-xs sm:text-sm font-medium flex items-center gap-2.5 max-w-sm">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header Banner: Trang trọng, hào hùng */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-xs relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-red-100/60 via-amber-50/40 to-transparent rounded-full -mr-20 -mt-20 pointer-events-none"></div>
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200/80 text-[11px] font-bold text-red-800 uppercase tracking-wider mb-3">
-            <span>★</span>
-            <span>Đóng góp Tư liệu & Ký ức — Đoàn Phường Xuân Hương</span>
-            <span>★</span>
-          </div>
-          <h1 className="font-serif font-black text-2xl sm:text-3xl lg:text-4xl text-stone-900 leading-tight">
-            Gửi Câu Chuyện Ký Ức & Bài Học Làm Theo Lời Bác
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-600 mt-2.5 max-w-2xl leading-relaxed">
-            Mọi đoàn viên, thanh thiếu nhi, cựu chiến binh và người dân đều có thể đóng góp câu chuyện. Toàn bộ bài gửi sẽ được <strong>Ban Biên tập kiểm duyệt tính chân thực</strong> trước khi xuất bản công khai.
-          </p>
+      {/* Thanh điều khiển Soạn thảo / Xem trước */}
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex p-1 bg-stone-100 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('edit')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[40px] ${
+              activeTab === 'edit'
+                ? 'bg-white text-stone-900 shadow-2xs'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            <Edit3 className="w-4 h-4 text-red-700" />
+            <span>Soạn bài viết</span>
+          </button>
 
-          {/* Thanh chuyển chế độ (Soạn thảo vs Xem trước trực tiếp) */}
-          <div className="mt-6 pt-5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex p-1 bg-stone-100 rounded-2xl">
-              <button
-                type="button"
-                onClick={() => setActiveTab('edit')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  activeTab === 'edit'
-                    ? 'bg-white text-red-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Soạn thảo bài viết</span>
-              </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('preview')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[40px] ${
+              activeTab === 'preview'
+                ? 'bg-red-800 text-white shadow-2xs'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            <Eye className="w-4 h-4" />
+            <span>Xem trước</span>
+          </button>
+        </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('preview')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  activeTab === 'preview'
-                    ? 'bg-red-800 text-white shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Xem trước trực tiếp (Live Preview)</span>
-              </button>
-            </div>
-
-            {/* Thông số bài viết */}
-            <div className="flex items-center gap-3 text-xs text-stone-500 font-medium">
-              <span className="flex items-center gap-1 bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200/80">
-                <FileText className="w-3 h-3 text-stone-400" />
-                <strong>{wordCount}</strong> từ
-              </span>
-              <span className="flex items-center gap-1 bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200/80">
-                <Clock className="w-3 h-3 text-stone-400" />
-                ~<strong>{estimatedReadTime}</strong> phút đọc
-              </span>
-            </div>
-          </div>
+        <div className="flex items-center gap-3 text-xs text-stone-500 font-medium">
+          <span className="inline-flex items-center gap-1.5 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-200">
+            <FileText className="w-3.5 h-3.5 text-stone-400" />
+            <span><strong className="text-stone-800">{wordCount}</strong> từ</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-200">
+            <Clock className="w-3.5 h-3.5 text-stone-400" />
+            <span>~<strong className="text-stone-800">{estimatedReadTime}</strong> phút đọc</span>
+          </span>
         </div>
       </div>
 
-      {/* ================= CHẾ ĐỘ 1: XEM TRƯỚC TRỰC TIẾP (LIVE PREVIEW) ================= */}
+      {/* ================= CHẾ ĐỘ XEM TRƯỚC ================= */}
       {activeTab === 'preview' && (
-        <div className="space-y-6 animate-fade-in">
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-between gap-4 text-xs text-amber-900">
+        <div className="space-y-5">
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-4 text-xs sm:text-sm text-amber-950">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-amber-700 shrink-0" />
-              <span>
-                Đây là giao diện mô phỏng bài viết sau khi được <strong>Ban Biên tập phê duyệt</strong>.
-              </span>
+              <span>Bản xem trước bài viết sau khi Ban Biên tập phê duyệt.</span>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab('edit')}
-              className="text-xs font-bold text-red-800 hover:underline shrink-0"
+              className="text-xs sm:text-sm font-bold text-red-800 hover:underline shrink-0 cursor-pointer"
             >
-              ← Quay lại chỉnh sửa
+              Quay lại chỉnh sửa
             </button>
           </div>
 
-          <article className="bg-white rounded-3xl overflow-hidden border border-stone-200 shadow-md">
-            {/* Ảnh bìa bài viết */}
+          <article className="bg-white rounded-3xl overflow-hidden border border-stone-200 shadow-sm">
             {images.length > 0 && (
-              <div className="relative aspect-[21/9] sm:aspect-[21/8] bg-stone-900 overflow-hidden">
+              <div className="relative aspect-[21/9] bg-stone-100 overflow-hidden">
                 <img
                   src={resolveImageUrl(images[0])}
                   alt={title || 'Hình ảnh minh họa'}
-                  className="w-full h-full object-cover filter brightness-95"
+                  className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
                 <div className="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-6">
                   <div className="flex flex-wrap items-center gap-2 mb-2">
-                    <span className="px-3 py-1 rounded-full bg-red-700/90 text-amber-100 text-[11px] font-bold backdrop-blur-xs">
-                      {categoryMap[category] || 'Học tập & Làm theo lời Bác'}
+                    <span className="px-3 py-1 rounded-full bg-red-800 text-white text-[11px] font-bold">
+                      {CATEGORY_MAP[category]}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border backdrop-blur-xs ${unitBadge.colorClass}`}>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${unitBadge.colorClass}`}>
                       {unitBadge.text}
                     </span>
                   </div>
-                  <h1 className="font-serif font-black text-xl sm:text-2xl lg:text-3xl text-white leading-tight drop-shadow">
-                    {title || 'Tiêu đề câu chuyện chưa được nhập...'}
-                  </h1>
+                  <h2 className="font-serif font-bold text-xl sm:text-2xl lg:text-3xl text-white leading-tight">
+                    {title || 'Chưa nhập tiêu đề bài viết'}
+                  </h2>
                 </div>
               </div>
             )}
 
-            {/* Thân bài viết */}
-            <div className="p-6 sm:p-10 space-y-6">
-              {/* Thông tin tác giả & Đơn vị */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-stone-200 text-xs sm:text-sm text-stone-600">
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-stone-200 text-xs sm:text-sm text-stone-600">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-red-100 text-red-800 flex items-center justify-center font-serif font-bold text-base">
+                  <div className="w-10 h-10 rounded-full bg-red-50 border border-red-200 text-red-800 flex items-center justify-center font-serif font-bold text-base">
                     {(contributorName || 'N')[0].toUpperCase()}
                   </div>
                   <div>
                     <div className="font-bold text-stone-900">
-                      {contributorName || 'Họ và tên người gửi'}
+                      {contributorName || 'Người gửi bài viết'}
                     </div>
                     <div className="text-stone-500 text-xs">
                       {contributorRole} • <span className="text-red-800 font-semibold">{finalUnitName}</span>
@@ -321,7 +319,7 @@ export default function StorySubmitForm() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 text-stone-400 text-xs">
+                <div className="flex items-center gap-3 text-stone-500 text-xs">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
                     Hôm nay
@@ -333,27 +331,24 @@ export default function StorySubmitForm() {
                 </div>
               </div>
 
-              {/* Tóm tắt mở đầu */}
               {summary && (
-                <div className="p-5 rounded-2xl bg-stone-50 border-l-4 border-amber-500 font-serif italic text-stone-700 text-sm sm:text-base leading-relaxed">
+                <div className="p-4 sm:p-5 rounded-2xl bg-stone-50 border-l-4 border-amber-500 font-serif italic text-stone-700 text-sm sm:text-base leading-relaxed">
                   “{summary}”
                 </div>
               )}
 
-              {/* Nội dung chi tiết */}
               <div className="text-stone-800 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line font-serif">
                 {body || (
                   <p className="text-stone-400 italic">
-                    Chưa có nội dung chi tiết. Vui lòng bấm tab "Soạn thảo bài viết" để nhập nội dung câu chuyện...
+                    Chưa có nội dung chi tiết. Hãy chuyển sang tab "Soạn bài viết" để nhập nội dung.
                   </p>
                 )}
               </div>
 
-              {/* Bộ sưu tập ảnh tư liệu (nếu có hơn 1 ảnh) */}
               {images.length > 1 && (
-                <div className="pt-6 border-t border-stone-200 space-y-3">
+                <div className="pt-5 border-t border-stone-200 space-y-3">
                   <h4 className="font-serif font-bold text-stone-900 text-sm">
-                    Hình ảnh tư liệu đính kèm ({images.length} ảnh):
+                    Hình ảnh tư liệu đính kèm ({images.length} ảnh)
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {images.map((img, idx) => (
@@ -365,80 +360,71 @@ export default function StorySubmitForm() {
                 </div>
               )}
 
-              {/* Thông tin nhân chứng & người kể */}
               {narrator && (
-                <div className="p-4 rounded-xl bg-red-50/60 border border-red-200 text-xs text-red-900 font-medium">
+                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm text-stone-800">
                   <strong>Nhân chứng / Người kể lại:</strong> {narrator}
                 </div>
               )}
             </div>
 
-            {/* Thanh thao tác dưới cùng của tab Preview */}
-            <div className="p-6 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setActiveTab('edit')}
-                className="px-6 py-2.5 rounded-full border border-stone-300 text-stone-700 text-xs font-bold hover:bg-stone-100 transition-colors"
+                className="px-6 py-3 rounded-xl border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold hover:bg-stone-100 transition-colors cursor-pointer"
               >
-                ← Tiếp tục chỉnh sửa
+                Quay lại chỉnh sửa
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSubmit()}
                 disabled={isSubmitting}
-                className="px-8 py-3 rounded-full bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 flex items-center gap-2"
+                className="px-7 py-3 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
               >
-                <Send className="w-4 h-4 text-amber-300" />
-                <span>{isSubmitting ? 'Đang gửi...' : 'Gửi bài viết đến Ban Biên tập'}</span>
+                <Send className="w-4 h-4" />
+                <span>{isSubmitting ? 'Đang gửi bài...' : 'Gửi bài cho Ban Biên tập'}</span>
               </button>
             </div>
           </article>
         </div>
       )}
 
-      {/* ================= CHẾ ĐỘ 2: SOẠN THẢO BÀI VIẾT ================= */}
+      {/* ================= CHẾ ĐỘ SOẠN BÀI (ĐƠN GIẢN, DỄ DÙNG 2 BƯỚC) ================= */}
       {activeTab === 'edit' && (
         <form onSubmit={handleSubmit} className="space-y-6">
 
-          {/* ================= KHỐI 1: THÔNG TIN TÁC GIẢ & ĐƠN VỊ ================= */}
-          <section className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-xs space-y-6">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
-              <div className="w-8 h-8 rounded-full bg-red-50 text-red-700 flex items-center justify-center font-bold text-sm">
-                1
-              </div>
-              <div>
-                <h2 className="font-serif font-bold text-base sm:text-lg text-stone-900">
-                  Thông tin Người gửi & Đơn vị Đóng góp
-                </h2>
-                <p className="text-[11px] sm:text-xs text-stone-500">
-                  Hỗ trợ 37 Tổ dân phố, Trường học, Chi đoàn Giáo viên, Lực lượng Vũ trang, Doanh nghiệp và Người dân
-                </p>
-              </div>
+          {/* PHẦN 1: THÔNG TIN NGƯỜI GỬI & ĐƠN VỊ */}
+          <section className="bg-white rounded-3xl p-5 sm:p-8 border border-stone-200 shadow-2xs space-y-6">
+            <div className="pb-4 border-b border-stone-100">
+              <h2 className="font-serif font-bold text-lg sm:text-xl text-stone-900">
+                1. Thông tin người gửi & đơn vị
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-500 mt-1">
+                Không cần đăng nhập — chỉ cần điền tên, số điện thoại liên hệ và chọn đơn vị của bạn.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-              {/* Họ và tên */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                  Họ và tên người gửi <span className="text-red-600">*</span>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Họ và tên <span className="text-red-600">*</span>
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
-                    placeholder="Ví dụ: Nguyễn Văn An, Trần Thị Mai..."
+                    placeholder="Ví dụ: Nguyễn Văn An"
                     value={contributorName}
                     onChange={(e) => setContributorName(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 text-xs sm:text-sm focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition-colors"
+                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none transition-all"
                   />
                 </div>
               </div>
 
-              {/* Số điện thoại liên hệ */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
                   Số điện thoại / Zalo <span className="text-red-600">*</span>
                 </label>
                 <div className="relative">
@@ -446,17 +432,17 @@ export default function StorySubmitForm() {
                   <input
                     type="tel"
                     required
-                    placeholder="Để Ban Biên tập xác thực thông tin khi cần"
+                    placeholder="Số để Ban Biên tập liên hệ xác minh"
                     value={contributorPhone}
                     onChange={(e) => setContributorPhone(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 text-xs sm:text-sm focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition-colors"
+                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none transition-all"
                   />
                 </div>
               </div>
 
               {/* Vai trò */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-stone-700 mb-2">
                   Vai trò của bạn
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -472,9 +458,9 @@ export default function StorySubmitForm() {
                       key={role}
                       type="button"
                       onClick={() => setContributorRole(role)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors cursor-pointer ${
                         contributorRole === role
-                          ? 'bg-red-800 border-red-800 text-white shadow-xs'
+                          ? 'bg-red-800 border-red-800 text-white'
                           : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
                       }`}
                     >
@@ -484,64 +470,47 @@ export default function StorySubmitForm() {
                 </div>
               </div>
 
-              {/* CHỌN KHỐI ĐƠN VỊ ĐÓNG GÓP: 6 Khối trực quan */}
+              {/* Chọn 1 trong 6 Khối đơn vị */}
               <div className="sm:col-span-2 pt-3 border-t border-stone-100 space-y-3">
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5 inline mr-1.5 text-amber-600" />
-                  Khối Đơn vị Đóng góp <span className="text-red-600">*</span>
+                <label className="block text-xs font-bold text-stone-700">
+                  Khối đơn vị đóng góp <span className="text-red-600">*</span>
                 </label>
 
-                {/* Lựa chọn 6 Khối */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {[
-                    { id: 'tdp', label: '37 Tổ DP', icon: Building2, color: 'text-red-700' },
-                    { id: 'school', label: 'Trường Học', icon: GraduationCap, color: 'text-blue-700' },
-                    { id: 'teacher', label: 'Giáo viên', icon: BookOpen, color: 'text-purple-700' },
-                    { id: 'military', label: 'Vũ trang', icon: Shield, color: 'text-orange-700' },
-                    { id: 'business', label: 'DN/Cơ quan', icon: Briefcase, color: 'text-indigo-700' },
-                    { id: 'citizen', label: 'Nhân dân', icon: Users, color: 'text-emerald-700' }
-                  ].map((group) => {
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {UNIT_GROUPS.map((group) => {
                     const Icon = group.icon;
                     const isSelected = unitGroup === group.id;
                     return (
                       <button
                         key={group.id}
                         type="button"
-                        onClick={() => setUnitGroup(group.id as Exclude<UnitType, 'other'>)}
-                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 transition-all text-xs font-bold cursor-pointer ${
+                        onClick={() => setUnitGroup(group.id)}
+                        className={`flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[44px] ${
                           isSelected
-                            ? 'bg-white border-red-600 text-stone-900 shadow-xs'
-                            : 'bg-stone-50 border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-white'
+                            ? 'bg-red-50/70 border-red-700 text-stone-900 shadow-2xs'
+                            : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-white hover:border-stone-300'
                         }`}
                       >
-                        <Icon className={`w-4 h-4 shrink-0 ${group.color}`} />
-                        <span className="truncate">{group.label}</span>
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Icon className={`w-4 h-4 shrink-0 ${group.accentClass}`} />
+                          <span className="truncate">{group.label}</span>
+                        </span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-red-700 shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Danh sách Dropdown tùy biến có icon chevron */}
+                {/* Chọn đơn vị chi tiết */}
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-600 mb-1.5 uppercase tracking-wider">
-                    Chọn{' '}
-                    {unitGroup === 'tdp'
-                      ? '37 Tổ Dân Phố'
-                      : unitGroup === 'school'
-                      ? 'Trường Học'
-                      : unitGroup === 'teacher'
-                      ? 'Chi đoàn Giáo viên'
-                      : unitGroup === 'military'
-                      ? 'Đơn vị Vũ trang'
-                      : unitGroup === 'business'
-                      ? 'Doanh nghiệp / Cơ quan'
-                      : 'Người dân & Nhân chứng'}
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                    {currentGroupMeta.selectLabel}
                   </label>
                   <div className="relative">
                     <select
                       value={selectedUnit}
                       onChange={(e) => setSelectedUnit(e.target.value)}
-                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-2xl border border-stone-200 bg-stone-50/80 hover:bg-stone-50 focus:bg-white text-stone-900 text-xs sm:text-sm font-semibold focus:border-red-600 focus:ring-2 focus:ring-red-100 outline-none transition-all cursor-pointer shadow-2xs"
+                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm font-medium focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none transition-all cursor-pointer"
                     >
                       {getUnitsForGroup().map((u, idx) => (
                         <option key={u} value={u}>
@@ -549,22 +518,19 @@ export default function StorySubmitForm() {
                         </option>
                       ))}
                     </select>
-                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400">
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
+                    <ChevronDown className="w-4 h-4 text-stone-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
-                {/* Trường nhập tự do nếu chọn mục "Khác" */}
                 {selectedUnit.toLowerCase().includes('khác') && (
-                  <div className="mt-2.5">
+                  <div>
                     <input
                       type="text"
                       required
-                      placeholder="Vui lòng nhập tên cụ thể của đơn vị hoặc cá nhân đóng góp..."
+                      placeholder="Nhập tên trường học hoặc đơn vị cụ thể của bạn..."
                       value={customUnit}
                       onChange={(e) => setCustomUnit(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50/50 text-stone-900 text-xs sm:text-sm focus:border-red-600 outline-none"
+                      className="w-full px-4 py-3 rounded-xl border border-amber-400 bg-amber-50/40 text-stone-900 text-sm focus:border-red-700 outline-none"
                     />
                   </div>
                 )}
@@ -572,181 +538,165 @@ export default function StorySubmitForm() {
             </div>
           </section>
 
-          {/* ================= KHỐI 2: NỘI DUNG CÂU CHUYỆN ================= */}
-          <section className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-xs space-y-6">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-stone-100">
-              <div className="w-8 h-8 rounded-full bg-red-50 text-red-700 flex items-center justify-center font-bold text-sm">
-                2
-              </div>
-              <div>
-                <h2 className="font-serif font-bold text-base sm:text-lg text-stone-900">
-                  Nội dung Câu chuyện & Ký ức Lịch sử
-                </h2>
-                <p className="text-[11px] sm:text-xs text-stone-500">
-                  Kể về một mẩu chuyện làm theo lời Bác, hồi ức người chiến sĩ, hoặc tấm gương sáng
-                </p>
-              </div>
+          {/* PHẦN 2: NỘI DUNG CÂU CHUYỆN & HÌNH ẢNH */}
+          <section className="bg-white rounded-3xl p-5 sm:p-8 border border-stone-200 shadow-2xs space-y-6">
+            <div className="pb-4 border-b border-stone-100">
+              <h2 className="font-serif font-bold text-lg sm:text-xl text-stone-900">
+                2. Nội dung câu chuyện & tư liệu
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-500 mt-1">
+                Kể lại hồi ức, mẩu chuyện làm theo lời Bác, cảm nhận về di tích lịch sử hoặc tấm gương đẹp.
+              </p>
             </div>
 
             <div className="space-y-4">
-              {/* Tiêu đề */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                  Tiêu đề câu chuyện <span className="text-red-600">*</span>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Tiêu đề bài viết <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: Bác Hồ với thanh thiếu nhi, Khúc tráng ca Nhà lao Thiếu nhi Đà Lạt..."
+                  placeholder="Ví dụ: Chuyến về nguồn thăm Nhà lao Thiếu nhi Đà Lạt..."
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 text-xs sm:text-base font-serif font-bold focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition-colors"
+                  className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm sm:text-base font-serif font-bold focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none transition-all"
                 />
               </div>
 
-              {/* Chuyên mục & Thời kỳ */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
                     Chuyên mục chủ đề
                   </label>
                   <div className="relative">
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-2xl border border-stone-200 bg-stone-50/80 hover:bg-stone-50 focus:bg-white text-stone-900 text-xs sm:text-sm font-semibold focus:border-red-600 focus:ring-2 focus:ring-red-100 outline-none transition-all cursor-pointer shadow-2xs"
+                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm font-medium focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none cursor-pointer"
                     >
-                      <option value="hoc-tap-bac">Học tập & Làm theo lời Bác</option>
-                      <option value="dia-chi-do">Địa chỉ Đỏ & Di tích Đà Lạt</option>
-                      <option value="phong-trao-doan">Tuổi trẻ Phường Xuân Hương</option>
-                      <option value="thanh-nien-xung-phong">Thanh niên xung phong & Tiên phong</option>
-                      <option value="tinh-nguyen">Những lá thư thời hoa lửa</option>
-                      <option value="bien-dao">Bảo vệ chủ quyền Biển đảo</option>
+                      {Object.entries(CATEGORY_MAP).map(([id, label]) => (
+                        <option key={id} value={id}>{label}</option>
+                      ))}
                     </select>
-                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400">
-                      <ChevronDown className="w-4 h-4" />
-                    </div>
+                    <ChevronDown className="w-4 h-4 text-stone-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                    Nhân chứng / Người kể chuyện (nếu có)
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                    Giai đoạn lịch sử
                   </label>
-                  <input
-                    type="text"
-                    placeholder="Ví dụ: Bác Lê Văn Triết (Cựu chiến binh TDP Ánh Sáng)"
-                    value={narrator}
-                    onChange={(e) => setNarrator(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-xs sm:text-sm focus:border-red-600 outline-none"
-                  />
+                  <div className="relative">
+                    <select
+                      value={period}
+                      onChange={(e) => setPeriod(e.target.value)}
+                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm font-medium focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none cursor-pointer"
+                    >
+                      {PERIOD_OPTIONS.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-stone-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
                 </div>
               </div>
 
-              {/* Tóm tắt ngắn gọn */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                  Tóm tắt ngắn gọn (2-3 câu)
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Nhân chứng / Người kể lại (nếu có)
                 </label>
-                <textarea
-                  rows={2}
-                  placeholder="Tóm tắt ngắn gọn bối cảnh, ý nghĩa và bài học rút ra từ câu chuyện..."
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-xs sm:text-sm focus:border-red-600 outline-none transition-colors"
+                <input
+                  type="text"
+                  placeholder="Ví dụ: Bác Lê Văn Triết (Cựu chiến binh) hoặc bỏ trống nếu chính bạn kể"
+                  value={narrator}
+                  onChange={(e) => setNarrator(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none"
                 />
               </div>
 
-              {/* Nội dung chi tiết */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Tóm tắt ngắn (tuỳ chọn)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Tóm tắt 1-2 câu giới thiệu nội dung câu chuyện..."
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none transition-all"
+                />
+              </div>
+
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-stone-700">
                     Nội dung chi tiết câu chuyện <span className="text-red-600">*</span>
                   </label>
-                  <span className="text-[11px] text-stone-400">
+                  <span className="text-xs text-stone-500">
                     {body.trim() ? `${body.trim().split(/\s+/).filter(Boolean).length} từ` : '0 từ'}
                   </span>
                 </div>
                 <textarea
                   rows={8}
                   required
-                  placeholder="Kể lại chi tiết diễn biến, ký ức, cảm nghĩ hoặc bài học sâu sắc từ câu chuyện... Bạn có thể chia đoạn rõ ràng để bài viết trang trọng và dễ đọc."
+                  placeholder="Viết lại diễn biến câu chuyện, cảm nghĩ hoặc bài học rút ra..."
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-stone-300 text-stone-900 text-xs sm:text-sm leading-relaxed focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none font-sans"
+                  className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm leading-relaxed focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none"
+                />
+              </div>
+
+              {/* Hình ảnh minh họa */}
+              <div className="pt-3 border-t border-stone-100 space-y-2.5">
+                <label className="block text-xs font-bold text-stone-700">
+                  Hình ảnh tư liệu minh họa (tối đa 8 ảnh)
+                </label>
+                <ImageUploadBox
+                  images={images}
+                  onChange={(imgs) => setImages(imgs)}
+                  maxImages={8}
                 />
               </div>
             </div>
-          </section>
 
-          {/* ================= KHỐI 3: HÌNH ẢNH MINH HỌA ================= */}
-          <section className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-stone-100">
-              <div className="w-8 h-8 rounded-full bg-red-50 text-red-700 flex items-center justify-center font-bold text-sm">
-                3
-              </div>
-              <div>
-                <h2 className="font-serif font-bold text-base sm:text-lg text-stone-900">
-                  Hình ảnh Kỷ vật & Tư liệu Minh họa
-                </h2>
-                <p className="text-[11px] sm:text-xs text-stone-500">
-                  Tải ảnh từ máy, chọn từ kho tư liệu lịch sử hoặc sao chép và dán trực tiếp (Ctrl + V)
-                </p>
-              </div>
-            </div>
-
-            <ImageUploadBox
-              images={images}
-              onChange={(imgs) => setImages(imgs)}
-              maxImages={8}
-            />
-          </section>
-
-          {/* ================= KHỐI 4: CAM KẾT & NỘP BÀI ================= */}
-          <section className="bg-stone-50 rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
-            <div className="space-y-3">
-              <label className="flex items-start gap-3 cursor-pointer group">
+            {/* Cam kết & Nút gửi bài */}
+            <div className="pt-5 border-t border-stone-200 space-y-5">
+              <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={committed}
                   onChange={(e) => setCommitted(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-red-700 border-stone-300 focus:ring-red-600 shrink-0"
+                  className="w-4 h-4 mt-1 rounded text-red-800 border-stone-300 focus:ring-red-700 shrink-0"
                 />
-                <span className="text-xs sm:text-sm text-stone-700 leading-snug group-hover:text-stone-900">
-                  Tôi cam đoan thông tin, tư liệu và hình ảnh chia sẻ là đúng sự thật, mang ý nghĩa giáo dục truyền thống và đồng ý để Ban Biên tập Đoàn Phường Xuân Hương thẩm định, xuất bản lên website.
+                <span className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                  Tôi cam đoan thông tin và hình ảnh là trung thực; bài viết sẽ được Ban Biên tập kiểm duyệt trước khi xuất bản công khai.
                 </span>
               </label>
 
-              <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-[11px] sm:text-xs text-amber-900 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>
-                  Quy trình kiểm duyệt: Bài viết sẽ được lưu ở trạng thái <strong>Chờ duyệt</strong> và chỉ xuất bản lên Trang chủ & Thư viện sau khi được Ban Biên tập phê duyệt.
-                </span>
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('preview')}
+                  className="px-6 py-3.5 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-800 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 text-stone-600" />
+                  <span>Xem trước bài viết</span>
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={`px-8 py-3.5 rounded-xl font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+                    isSubmitting
+                      ? 'bg-stone-400 text-white cursor-not-allowed'
+                      : 'bg-red-800 hover:bg-red-900 text-white'
+                  }`}
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{isSubmitting ? 'Đang gửi bài viết...' : 'Gửi bài viết ngay'}</span>
+                </button>
               </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-stone-200">
-              <button
-                type="button"
-                onClick={() => setActiveTab('preview')}
-                className="w-full sm:w-auto px-6 py-3 rounded-full border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors order-2 sm:order-1"
-              >
-                <Eye className="w-4 h-4 text-stone-600" />
-                <span>Xem trước bài viết</span>
-              </button>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`w-full sm:w-auto px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 order-1 sm:order-2 ${
-                  isSubmitting
-                    ? 'bg-stone-400 text-white cursor-not-allowed'
-                    : 'bg-red-800 hover:bg-red-900 text-amber-50 hover:scale-[1.02] active:scale-[0.98]'
-                }`}
-              >
-                <Send className="w-4 h-4 text-amber-300" />
-                <span>{isSubmitting ? 'Đang gửi bài viết...' : 'Gửi bài viết đến Ban Biên tập'}</span>
-              </button>
             </div>
           </section>
 
@@ -755,44 +705,40 @@ export default function StorySubmitForm() {
 
       {/* ================= MODAL THÔNG BÁO GỬI THÀNH CÔNG ================= */}
       {showSuccessModal && createdStory && (
-        <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl border border-stone-200 max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center space-y-5 animate-scale-up">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto shadow-xs">
-              ✓
+        <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-stone-200 max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center space-y-5">
+            <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+              <Check className="w-6 h-6" />
             </div>
 
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
-                ĐÃ TIẾP NHẬN BÀI VIẾT — CHỜ BAN BIÊN TẬP DUYỆT
+                Đã tiếp nhận — Chờ Ban Biên tập duyệt
               </span>
-              <h3 className="font-serif font-black text-xl text-stone-900 mt-3 leading-snug">
+              <h3 className="font-serif font-bold text-xl text-stone-900 mt-3 leading-snug">
                 {createdStory.title}
               </h3>
-              <p className="text-xs text-stone-600 mt-2">
+              <p className="text-xs sm:text-sm text-stone-600 mt-2">
                 Đơn vị: <strong className="text-red-800">{createdStory.contributor_unit}</strong> • Người gửi: <strong>{createdStory.contributor_name}</strong>
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 text-xs text-stone-600 text-left space-y-1.5">
-              <div className="flex justify-between">
+            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-600 text-left space-y-1.5">
+              <div className="flex justify-between gap-2">
                 <span>Mã tiếp nhận:</span>
                 <span className="font-mono font-bold text-stone-900">{createdStory.id}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>Trạng thái:</span>
-                <span className="font-bold text-amber-700">Đang chờ Ban Biên tập thẩm định</span>
+                <span className="font-bold text-amber-700">Đang chờ phê duyệt</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>Hiển thị công khai:</span>
-                <span className="text-stone-500">Sau khi được phê duyệt</span>
+                <span className="text-stone-500">Ngay sau khi được duyệt</span>
               </div>
             </div>
 
-            <p className="text-xs text-stone-500 italic">
-              Trân trọng cảm ơn đóng góp quý báu của bạn cho công trình số hóa lịch sử Phường Xuân Hương — Đà Lạt!
-            </p>
-
-            <div className="flex gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => {
@@ -802,13 +748,13 @@ export default function StorySubmitForm() {
                   setBody('');
                   setActiveTab('edit');
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-bold hover:bg-stone-50"
+                className="flex-1 py-3 rounded-xl border border-stone-300 text-stone-700 text-xs sm:text-sm font-bold hover:bg-stone-50 cursor-pointer"
               >
                 Gửi bài viết khác
               </button>
               <a
                 href={withBase('/thu-vien')}
-                className="flex-1 py-2.5 rounded-xl bg-red-800 text-white text-xs font-bold hover:bg-red-900 text-center"
+                className="flex-1 py-3 rounded-xl bg-red-800 text-white text-xs sm:text-sm font-bold hover:bg-red-900 text-center"
               >
                 Về Thư viện bài viết
               </a>
