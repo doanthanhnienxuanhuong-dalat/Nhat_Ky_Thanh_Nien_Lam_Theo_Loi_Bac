@@ -92,15 +92,20 @@ const { story } = Astro.props;
     </header>
 
     <!-- Hình ảnh & Album Facebook Collage của bài viết -->
-    {/* Chỉ hiển thị Ảnh bìa ở đầu bài nếu trong nội dung bài viết CHƯA chèn ảnh trực tiếp */}
-    {!/<img|!\[/i.test(story.body) && story.cover_url && (
-      <div class="mb-8 rounded-2xl overflow-hidden border border-amber-200/80 shadow-md max-h-[480px] bg-slate-900">
-        <img 
-          src={resolveImageUrl(story.cover_url)} 
-          alt={story.title} 
-          class="w-full h-full object-cover max-h-[480px]"
-        />
+    {story.images && story.images.length > 0 ? (
+      <div class="mb-8">
+        <FacebookImageGrid client:load images={story.images} title={story.title} />
       </div>
+    ) : (
+      !/<img|!\[/i.test(story.body) && story.cover_url && (
+        <div class="mb-8 rounded-2xl overflow-hidden border border-amber-200/80 shadow-md max-h-[480px] bg-stone-100">
+          <img 
+            src={resolveImageUrl(story.cover_url)} 
+            alt={story.title} 
+            class="w-full h-full object-cover max-h-[480px]"
+          />
+        </div>
+      )
     )}
 
     <!-- Thanh công cụ tương tác: Nghe đọc tiếng Việt, chỉnh cỡ chữ, bookmark, share -->
@@ -130,7 +135,7 @@ const { story } = Astro.props;
         <strong class="text-red-900 font-bold block mb-1 text-sm">
           XÁC THỰC BỞI ĐOÀN TNCS HỒ CHÍ MINH PHƯỜNG XUÂN HƯƠNG — TP. ĐÀ LẠT
         </strong>
-        Tư liệu trên đã được đối chiếu, biên tập cẩn trọng nhằm giáo dục truyền thống cách mạng và truyền lửa nhiệt huyết cho thế hệ trẻ 37 Tổ Dân Phố Phường Xuân Hương và tuổi trẻ cả nước học tập, làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh.
+        Tư liệu trên đã được đối chiếu, biên tập cẩn trọng nhằm giáo dục truyền thống cách mạng và truyền lửa nhiệt huyết cho tuổi trẻ và nhân dân Phường Xuân Hương — Đà Lạt học tập, làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh.
       </div>
     </div>
 

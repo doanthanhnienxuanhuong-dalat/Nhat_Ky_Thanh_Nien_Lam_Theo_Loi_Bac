@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { getAllStories, getFavoriteStoryIds, type Story } from '@/lib/storage';
+import { getAllStories, getFavoriteStoryIds, syncStoriesFromSupabase, type Story } from '@/lib/storage';
 import { withBase, formatDate, resolveImageUrl } from '@/lib/utils';
 import { getUnitBadge } from '@/lib/units';
 import {
@@ -58,6 +58,7 @@ export default function StoryLibraryView() {
   const [selectedUnitType, setSelectedUnitType] = useState<'all' | 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen'>('all');
   const [stories, setStories] = useState<Story[]>([]);
   const [filterFavOnly, setFilterFavOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(18);
 
   // Quản lý trạng thái mở/đóng dropdown tùy biến cao cấp
   const [openDropdown, setOpenDropdown] = useState<'cat' | 'unit' | null>(null);
@@ -105,8 +106,14 @@ export default function StoryLibraryView() {
     }
 
     window.addEventListener('stories-changed', loadData);
+    syncStoriesFromSupabase().catch(() => {});
     return () => window.removeEventListener('stories-changed', loadData);
   }, []);
+
+  // Đặt lại số bài hiển thị về 18 khi thay đổi bộ lọc
+  useEffect(() => {
+    setVisibleCount(18);
+  }, [keyword, selectedCat, selectedPeriod, selectedUnitType, filterFavOnly]);
 
   const filteredStories = useMemo(() => {
     const cleanKey = removeTones(keyword.trim());
@@ -375,78 +382,97 @@ export default function StoryLibraryView() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-          {filteredStories.map((story) => {
-            const badge = getUnitBadge(story.contributor_unit || story.to_dan_pho);
-            return (
-              <article 
-                key={story.id} 
-                className="bg-white rounded-3xl overflow-hidden border border-stone-200/90 hover:border-stone-300 hover:shadow-xl transition-all duration-300 flex flex-col group hover:-translate-y-1"
-              >
-                {/* Ảnh bìa bài viết sáng rõ với Huy hiệu đơn vị sắc nét */}
-                <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
-                  <img
-                    src={resolveImageUrl(story.cover_url)}
-                    alt={story.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+            {filteredStories.slice(0, visibleCount).map((story) => {
+              const badge = getUnitBadge(story.contributor_unit || story.to_dan_pho);
+              return (
+                <article 
+                  key={story.id} 
+                  className="bg-white rounded-3xl overflow-hidden border border-stone-200/90 hover:border-stone-300 hover:shadow-xl transition-all duration-300 flex flex-col group hover:-translate-y-1"
+                >
+                  {/* Ảnh bìa bài viết sáng rõ với Huy hiệu đơn vị sắc nét */}
+                  <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
+                    <img
+                      src={resolveImageUrl(story.cover_url)}
+                      alt={story.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
 
-                  {/* Huy hiệu đơn vị đóng góp ở góc trên bên trái */}
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border backdrop-blur-xs shadow-md ${badge.colorClass}`}>
-                      {badge.text}
-                    </span>
-                  </div>
-
-                  {/* Chuyên mục ở góc dưới bên phải ảnh */}
-                  <div className="absolute bottom-2.5 right-3 text-[10px] font-bold text-amber-200/90 bg-black/60 px-2 py-0.5 rounded-md backdrop-blur-xs">
-                    {story.category_name || 'Học tập lời Bác'}
-                  </div>
-                </div>
-
-                {/* Thân bài viết */}
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    {/* Tên đơn vị / Địa danh */}
-                    <div className="text-[11px] font-semibold text-stone-400 mb-1 flex items-center gap-1">
-                      <span>🏛️</span>
-                      <span className="truncate">{story.contributor_unit || story.to_dan_pho || 'Phường Xuân Hương — Đà Lạt'}</span>
-                    </div>
-
-                    <h3 className="font-serif font-black text-stone-900 text-base leading-snug group-hover:text-red-700 transition-colors line-clamp-2">
-                      <a href={withBase(`/truyen/chi-tiet?slug=${story.slug}`)}>
-                        {story.title}
-                      </a>
-                    </h3>
-
-                    <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed mt-2 font-normal">
-                      {story.summary}
-                    </p>
-                  </div>
-
-                  {/* Tác giả & Nút đọc bài */}
-                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-3 text-xs">
-                    <div className="truncate">
-                      <span className="text-stone-400 text-[10px] block">Người kể / Nhân chứng</span>
-                      <span className="font-semibold text-stone-800 truncate block">
-                        {story.narrator_name || story.contributor_name || 'Đoàn viên thanh niên'}
+                    {/* Huy hiệu đơn vị đóng góp ở góc trên bên trái */}
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border backdrop-blur-xs shadow-md ${badge.colorClass}`}>
+                        {badge.text}
                       </span>
                     </div>
 
-                    <a
-                      href={withBase(`/truyen/chi-tiet?slug=${story.slug}`)}
-                      className="shrink-0 px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-red-800 hover:text-white text-stone-700 font-bold text-xs transition-colors shadow-2xs"
-                    >
-                      Đọc tiếp →
-                    </a>
+                    {/* Chuyên mục ở góc dưới bên phải ảnh */}
+                    <div className="absolute bottom-2.5 right-3 text-[10px] font-bold text-amber-200/90 bg-black/60 px-2 py-0.5 rounded-md backdrop-blur-xs">
+                      {story.category_name || 'Học tập lời Bác'}
+                    </div>
                   </div>
-                </div>
 
-              </article>
-            );
-          })}
+                  {/* Thân bài viết */}
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-3">
+                    <div>
+                      {/* Tên đơn vị / Địa danh */}
+                      <div className="text-[11px] font-semibold text-stone-400 mb-1 flex items-center gap-1">
+                        <span>🏛️</span>
+                        <span className="truncate">{story.contributor_unit || story.to_dan_pho || 'Phường Xuân Hương — Đà Lạt'}</span>
+                      </div>
+
+                      <h3 className="font-serif font-black text-stone-900 text-base leading-snug group-hover:text-red-700 transition-colors line-clamp-2">
+                        <a href={withBase(`/truyen/chi-tiet?slug=${story.slug}`)}>
+                          {story.title}
+                        </a>
+                      </h3>
+
+                      <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed mt-2 font-normal">
+                        {story.summary}
+                      </p>
+                    </div>
+
+                    {/* Tác giả & Nút đọc bài */}
+                    <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-3 text-xs">
+                      <div className="truncate">
+                        <span className="text-stone-400 text-[10px] block">Người kể / Nhân chứng</span>
+                        <span className="font-semibold text-stone-800 truncate block">
+                          {story.narrator_name || story.contributor_name || 'Đoàn viên thanh niên'}
+                        </span>
+                      </div>
+
+                      <a
+                        href={withBase(`/truyen/chi-tiet?slug=${story.slug}`)}
+                        className="shrink-0 px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-red-800 hover:text-white text-stone-700 font-bold text-xs transition-colors shadow-2xs"
+                      >
+                        Đọc tiếp →
+                      </a>
+                    </div>
+                  </div>
+
+                </article>
+              );
+            })}
+          </div>
+
+          {visibleCount < filteredStories.length && (
+            <div className="text-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 18)}
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-white hover:bg-red-800 text-red-900 hover:text-white border-2 border-red-200 hover:border-red-800 font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+              >
+                <span>
+                  Xem thêm {Math.min(18, filteredStories.length - visibleCount)} câu chuyện
+                </span>
+                <span className="text-xs opacity-80">
+                  ({visibleCount} / {filteredStories.length})
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 

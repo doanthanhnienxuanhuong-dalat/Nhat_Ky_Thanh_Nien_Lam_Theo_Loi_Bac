@@ -1,11 +1,17 @@
 import { useState, useEffect } from 'react';
-import { getAllStories, type Story } from '@/lib/storage';
+import {
+  getAllStories,
+  getCurrentUser,
+  isLocalBrowserStory,
+  syncStoriesFromSupabase,
+  type Story
+} from '@/lib/storage';
 import { formatDate, withBase, resolveImageUrl } from '@/lib/utils';
 import { renderStoryContent } from '@/lib/renderContent';
 import FacebookImageGrid from '@/components/story/FacebookImageGrid';
 import StoryReaderToolbar from '@/components/story/StoryReaderToolbar';
 import StoryActionToolbar from '@/components/story/StoryActionToolbar';
-import { ArrowLeft, Clock, MapPin, Calendar, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, MapPin, Calendar, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 interface Props {
   initialSlug?: string;
@@ -14,16 +20,15 @@ interface Props {
 export default function ClientStoryViewer({ initialSlug }: Props) {
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
+  const [canPreviewUnpublished, setCanPreviewUnpublished] = useState(false);
 
   useEffect(() => {
-    // Lấy slug từ props hoặc từ URL params / pathname
     let slug = initialSlug;
     if (!slug && typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       slug = urlParams.get('slug') || '';
-      
+
       if (!slug) {
-        // Trích xuất từ pathname /truyen/adasdasd-9814
         const match = window.location.pathname.match(/\/truyen\/([^/?#]+)/);
         if (match && match[1] && match[1] !== 'chi-tiet') {
           slug = decodeURIComponent(match[1]);
@@ -31,14 +36,34 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
       }
     }
 
-    if (slug) {
+    const resolveStory = () => {
+      if (!slug) return;
       const all = getAllStories();
       const found = all.find((s) => s.slug === slug || s.id === slug);
       if (found) {
         setStory(found);
+        const user = getCurrentUser();
+        const allowed =
+          found.status === 'approved' ||
+          user.role === 'admin' ||
+          isLocalBrowserStory(found.id);
+        setCanPreviewUnpublished(allowed);
       }
-    }
+    };
+
+    resolveStory();
     setLoading(false);
+
+    syncStoriesFromSupabase()
+      .then(resolveStory)
+      .catch(() => {});
+
+    window.addEventListener('stories-changed', resolveStory);
+    window.addEventListener('auth-changed', resolveStory);
+    return () => {
+      window.removeEventListener('stories-changed', resolveStory);
+      window.removeEventListener('auth-changed', resolveStory);
+    };
   }, [initialSlug]);
 
   if (loading) {
@@ -74,6 +99,37 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
             className="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-colors"
           >
             Gửi câu chuyện mới
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  // RÀNG BUỘC KIỂM DUYỆT: Khách lạ không xem được bài pending / rejected / draft
+  if (story.status !== 'approved' && !canPreviewUnpublished) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center mx-auto mb-4 border border-amber-200">
+          <ShieldCheck className="w-8 h-8" />
+        </div>
+        <h2 className="font-serif font-bold text-2xl text-slate-900 mb-2">
+          Bài viết đang chờ Ban Biên tập thẩm định
+        </h2>
+        <p className="text-slate-600 text-sm mb-6 leading-relaxed">
+          Nhật ký này chưa được xuất bản công khai. Để bảo đảm tính chân thực của tư liệu, nội dung chỉ hiển thị sau khi Ban Biên tập Đoàn Phường Xuân Hương phê duyệt.
+        </p>
+        <div className="flex items-center justify-center gap-3">
+          <a
+            href={withBase('/thu-vien')}
+            className="px-5 py-2.5 rounded-xl bg-red-700 text-white font-bold text-xs hover:bg-red-800 transition-colors shadow-sm"
+          >
+            Xem Thư viện đã xuất bản
+          </a>
+          <a
+            href={withBase('/quan-tri/duyet-bai')}
+            className="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-colors"
+          >
+            Khu vực Ban Biên tập
           </a>
         </div>
       </div>
@@ -177,15 +233,22 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
         </div>
       </header>
 
-      {/* Chỉ hiển thị Ảnh bìa ở đầu trang nếu trong nội dung bài viết CHƯA chèn ảnh trực tiếp */}
-      {!/<img|!\[/i.test(story.body) && story.cover_url && (
-        <div className="mb-8 rounded-2xl overflow-hidden border border-amber-200/80 shadow-md max-h-[480px] bg-slate-900">
-          <img
-            src={resolveImageUrl(story.cover_url)}
-            alt={story.title}
-            className="w-full h-full object-cover max-h-[480px]"
-          />
+      {/* Hiển thị Album nhiều ảnh nếu bài viết có mảng images, ngược lại hiển thị cover_url */}
+      {story.images && story.images.length > 0 ? (
+        <div className="mb-8">
+          <FacebookImageGrid images={story.images} title={story.title} />
         </div>
+      ) : (
+        !/<img|!\[/i.test(story.body) &&
+        story.cover_url && (
+          <div className="mb-8 rounded-2xl overflow-hidden border border-amber-200/80 shadow-md max-h-[480px] bg-stone-100">
+            <img
+              src={resolveImageUrl(story.cover_url)}
+              alt={story.title}
+              className="w-full h-full object-cover max-h-[480px]"
+            />
+          </div>
+        )
       )}
 
       {/* Thanh công cụ đọc to, chỉnh cỡ chữ, bookmark */}
@@ -211,7 +274,7 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
           <strong className="text-red-950 font-bold block mb-1 text-sm">
             XÁC THỰC BỞI ĐOÀN TNCS HỒ CHÍ MINH PHƯỜNG XUÂN HƯƠNG — ĐÀ LẠT
           </strong>
-          Tư liệu trên đã được tiếp nhận, đối chiếu cẩn trọng nhằm giáo dục truyền thống cách mạng và truyền lửa nhiệt huyết cho thế hệ trẻ 37 Tổ dân phố Phường Xuân Hương và tuổi trẻ cả nước học tập, làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh.
+          Tư liệu trên đã được tiếp nhận, đối chiếu cẩn trọng nhằm giáo dục truyền thống cách mạng và truyền lửa nhiệt huyết cho tuổi trẻ và nhân dân Phường Xuân Hương — Đà Lạt học tập, làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh.
         </div>
       </div>
 

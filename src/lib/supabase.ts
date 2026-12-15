@@ -56,6 +56,9 @@ CREATE TABLE IF NOT EXISTS public.stories (
   title TEXT NOT NULL,
   narrator_name TEXT,
   contributor_name TEXT,
+  contributor_phone TEXT,
+  contributor_role TEXT,
+  unit_type TEXT,
   contributor_unit TEXT,
   to_dan_pho TEXT,
   summary TEXT,
@@ -81,6 +84,11 @@ CREATE TABLE IF NOT EXISTS public.stories (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Bổ sung cột mới nếu bảng đã được tạo từ phiên bản cũ
+ALTER TABLE public.stories ADD COLUMN IF NOT EXISTS contributor_phone TEXT;
+ALTER TABLE public.stories ADD COLUMN IF NOT EXISTS contributor_role TEXT;
+ALTER TABLE public.stories ADD COLUMN IF NOT EXISTS unit_type TEXT;
+
 -- 2. BẢNG HISTORICAL_CHARACTERS: Lưu trữ nhân vật lịch sử
 CREATE TABLE IF NOT EXISTS public.characters (
   id TEXT PRIMARY KEY,
@@ -92,26 +100,31 @@ CREATE TABLE IF NOT EXISTS public.characters (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 3. BẬT ROW LEVEL SECURITY (RLS) VÀ CẤP QUYỀN ĐỌC/GHI CÔNG KHAI
+-- 3. BẬT ROW LEVEL SECURITY (RLS) VÀ CẤP QUYỀN ĐỌC/GHI
 ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.characters ENABLE ROW LEVEL SECURITY;
 
--- Cho phép mọi người đọc câu chuyện đã được phê duyệt
+DROP POLICY IF EXISTS "Public read approved stories" ON public.stories;
 CREATE POLICY "Public read approved stories" ON public.stories
   FOR SELECT USING (true);
 
--- Cho phép đoàn viên gửi câu chuyện mới (trạng thái pending hoặc draft)
+DROP POLICY IF EXISTS "Public insert new stories" ON public.stories;
 CREATE POLICY "Public insert new stories" ON public.stories
   FOR INSERT WITH CHECK (true);
 
--- Cho phép cập nhật câu chuyện (phê duyệt / sửa)
+DROP POLICY IF EXISTS "Public update stories" ON public.stories;
 CREATE POLICY "Public update stories" ON public.stories
   FOR UPDATE USING (true);
 
--- Cho phép đọc nhân vật lịch sử
+DROP POLICY IF EXISTS "Public delete stories" ON public.stories;
+CREATE POLICY "Public delete stories" ON public.stories
+  FOR DELETE USING (true);
+
+DROP POLICY IF EXISTS "Public read characters" ON public.characters;
 CREATE POLICY "Public read characters" ON public.characters
   FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Public insert characters" ON public.characters;
 CREATE POLICY "Public insert characters" ON public.characters
   FOR INSERT WITH CHECK (true);
 `;
@@ -129,6 +142,9 @@ export async function saveStoryToSupabase(story: Story): Promise<boolean> {
       title: story.title,
       narrator_name: story.narrator_name,
       contributor_name: story.contributor_name,
+      contributor_phone: story.contributor_phone || '',
+      contributor_role: story.contributor_role || '',
+      unit_type: story.unit_type || 'tdp',
       contributor_unit: story.contributor_unit,
       to_dan_pho: story.to_dan_pho,
       summary: story.summary,
@@ -149,8 +165,9 @@ export async function saveStoryToSupabase(story: Story): Promise<boolean> {
       reject_reason: story.reject_reason,
       read_minutes: story.read_minutes,
       likes_count: story.likes_count || 0,
-      published_at: story.published_at || new Date().toISOString(),
+      published_at: story.published_at || null,
       created_at: story.created_at || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
     });
     if (error) {
       console.warn('Lỗi Supabase upsert story:', error.message);
@@ -159,6 +176,25 @@ export async function saveStoryToSupabase(story: Story): Promise<boolean> {
     return true;
   } catch (err) {
     console.warn('Không thể kết nối Supabase:', err);
+    return false;
+  }
+}
+
+/**
+ * Xóa một Story khỏi Supabase
+ */
+export async function deleteStoryFromSupabase(id: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const client = getSupabase();
+    const { error } = await client.from('stories').delete().eq('id', id);
+    if (error) {
+      console.warn('Lỗi Supabase delete story:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('Không thể xóa trên Supabase:', err);
     return false;
   }
 }

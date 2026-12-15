@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { getApprovedStories, syncStoriesFromSupabase, type Story } from '@/lib/storage';
 import {
   TDP_UNITS,
   SCHOOL_UNITS,
@@ -117,13 +118,43 @@ const TAB_CONFIG: Array<{
 export default function LeaderboardSection() {
   const [activeTab, setActiveTab] = useState<GroupTab>('tdp');
   const [searchQuery, setSearchQuery] = useState('');
+  const [approvedStories, setApprovedStories] = useState<Story[]>([]);
+
+  useEffect(() => {
+    const refresh = () => setApprovedStories(getApprovedStories());
+    refresh();
+    window.addEventListener('stories-changed', refresh);
+    syncStoriesFromSupabase().then(refresh).catch(() => {});
+    return () => window.removeEventListener('stories-changed', refresh);
+  }, []);
 
   const currentList = useMemo(() => {
-    const list = ITEMS_BY_TAB[activeTab];
-    if (!searchQuery.trim()) return list;
+    const baseList = ITEMS_BY_TAB[activeTab];
+    // Cộng thêm số bài viết thực tế đã được duyệt của từng đơn vị
+    const enriched = baseList.map((item) => {
+      const normalized = item.name.toLowerCase();
+      const matched = approvedStories.filter((s) => {
+        const u = (s.contributor_unit || s.to_dan_pho || '').toLowerCase();
+        return u === normalized || u.includes(normalized);
+      });
+      const uniqueWitnesses = new Set(
+        matched.map((m) => (m.narrator_name || m.contributor_name || '').trim()).filter(Boolean)
+      );
+      return {
+        ...item,
+        storyCount: item.storyCount + matched.length,
+        witnessCount: item.witnessCount + uniqueWitnesses.size,
+      };
+    });
+
+    // Sắp xếp lại theo số bài thực tế tăng dần khi có bài mới được duyệt
+    enriched.sort((a, b) => b.storyCount - a.storyCount || a.rank - b.rank);
+    const reranked = enriched.map((item, idx) => ({ ...item, rank: idx + 1 }));
+
+    if (!searchQuery.trim()) return reranked;
     const q = searchQuery.toLowerCase();
-    return list.filter((item) => item.name.toLowerCase().includes(q));
-  }, [activeTab, searchQuery]);
+    return reranked.filter((item) => item.name.toLowerCase().includes(q));
+  }, [activeTab, searchQuery, approvedStories]);
 
   const activeConfig = TAB_CONFIG.find((t) => t.id === activeTab)!;
 

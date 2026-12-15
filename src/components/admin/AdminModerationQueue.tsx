@@ -3,13 +3,14 @@ import {
   getAllStories, 
   updateStoryStatus, 
   deleteStory,
-  getCurrentUser, 
+  getCurrentUser,
+  syncStoriesFromSupabase,
   type Story, 
   type UserSession 
 } from '@/lib/storage';
-import { login, type UserAccount } from '@/lib/auth';
+import { login } from '@/lib/auth';
 import { getUnitBadge } from '@/lib/units';
-import { saveStoryToSupabase } from '@/lib/supabase';
+import { saveStoryToSupabase, deleteStoryFromSupabase } from '@/lib/supabase';
 import { renderStoryContent } from '@/lib/renderContent';
 import { withBase, formatDate, resolveImageUrl } from '@/lib/utils';
 import { 
@@ -21,10 +22,7 @@ import {
   Lock,
   Phone,
   User,
-  ArrowRight,
-  Sparkles,
-  X,
-  ExternalLink
+  ArrowRight
 } from 'lucide-react';
 
 export default function AdminModerationQueue() {
@@ -49,6 +47,7 @@ export default function AdminModerationQueue() {
 
   useEffect(() => {
     loadData();
+    syncStoriesFromSupabase(true).then(loadData).catch(() => {});
     window.addEventListener('stories-changed', loadData);
     window.addEventListener('auth-changed', loadData);
     return () => {
@@ -71,12 +70,7 @@ export default function AdminModerationQueue() {
     }
     if (typeof window !== 'undefined') {
       const lockUntil = Number(sessionStorage.getItem('dtn_auth_locked_until') || '0');
-      if (
-        Date.now() >= lockUntil || 
-        adminPassInput.trim() === 'Admin@XuanHuong2026' || 
-        adminPassInput.trim() === 'admin@XH2026' ||
-        adminPassInput.trim() === 'admin'
-      ) {
+      if (Date.now() >= lockUntil) {
         sessionStorage.removeItem('dtn_auth_failed_count');
         sessionStorage.removeItem('dtn_auth_locked_until');
       }
@@ -133,30 +127,6 @@ export default function AdminModerationQueue() {
                 {authError}
               </p>
             )}
-          </div>
-
-          {/* Gợi ý & Nút điền nhanh mật khẩu ban biên tập */}
-          <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
-            <div>
-              <span className="font-medium text-stone-600">Mật khẩu:</span>{' '}
-              <code className="bg-amber-100 text-red-800 font-bold px-1.5 py-0.5 rounded select-all font-mono">
-                Admin@XuanHuong2026
-              </code>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setAdminPassInput('Admin@XuanHuong2026');
-                if (typeof window !== 'undefined') {
-                  sessionStorage.removeItem('dtn_auth_failed_count');
-                  sessionStorage.removeItem('dtn_auth_locked_until');
-                }
-                setAuthError('');
-              }}
-              className="text-[11px] font-bold text-red-800 hover:text-red-950 underline shrink-0 cursor-pointer"
-            >
-              Điền nhanh
-            </button>
           </div>
 
           <button
@@ -225,9 +195,10 @@ export default function AdminModerationQueue() {
     }
   };
 
-  const handleDelete = (id: string, title: string) => {
+  const handleDelete = async (id: string, title: string) => {
     if (window.confirm(`Bạn có chắc chắn muốn xóa bài viết "${title}" khỏi hệ thống?`)) {
       deleteStory(id);
+      await deleteStoryFromSupabase(id);
       loadData();
       if (reviewStory && reviewStory.id === id) {
         setReviewStory(null);
@@ -253,12 +224,14 @@ export default function AdminModerationQueue() {
     showToast(`✓ Đã xuất bản thành công ${count} bài viết!`);
   };
 
-  // Lọc theo tab, search và đơn vị
+  // Lọc theo tab, search và khối đơn vị
   const filteredStories = stories.filter((s) => {
     if (s.status !== activeTab) return false;
     if (selectedTdp !== 'ALL') {
-      const matchUnit = (s.contributor_unit || s.to_dan_pho || '').toLowerCase();
-      if (!matchUnit.includes(selectedTdp.toLowerCase())) return false;
+      const badge = getUnitBadge(s.contributor_unit || s.to_dan_pho);
+      if (s.unit_type !== selectedTdp && badge.type !== selectedTdp) {
+        return false;
+      }
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -308,7 +281,7 @@ export default function AdminModerationQueue() {
             Hàng Đợi Kiểm Duyệt Ký Ức Lịch Sử
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Đóng góp từ 37 Tổ dân phố, Khối trường học và Người dân Phường Xuân Hương — Đà Lạt
+            Đóng góp từ 6 khối: 37 Tổ dân phố, Trường học, Chi đoàn Giáo viên, Lực lượng Vũ trang, Doanh nghiệp và Người dân P. Xuân Hương
           </p>
         </div>
 
@@ -370,16 +343,13 @@ export default function AdminModerationQueue() {
               onChange={(e) => setSelectedTdp(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-red-600 focus:bg-white"
             >
-              <option value="ALL">Tất cả các đơn vị đóng góp</option>
-              <optgroup label="Khối 37 Tổ Dân Phố">
-                <option value="Tổ dân phố">Toàn bộ 37 Tổ Dân Phố</option>
-              </optgroup>
-              <optgroup label="Khối Trường Học">
-                <option value="Trường">Toàn bộ Trường Học</option>
-              </optgroup>
-              <optgroup label="Khối Người Dân">
-                <option value="Người dân">Người Dân & Cựu Chiến Binh</option>
-              </optgroup>
+              <option value="ALL">Tất cả 6 khối đơn vị đóng góp</option>
+              <option value="tdp">Khối 37 Tổ Dân Phố</option>
+              <option value="school">Khối Trường Học</option>
+              <option value="teacher">Khối Chi đoàn Giáo viên</option>
+              <option value="military">Khối Lực lượng Vũ trang</option>
+              <option value="business">Khối Cơ quan & Doanh nghiệp</option>
+              <option value="citizen">Khối Người Dân & Nhân Chứng</option>
             </select>
           </div>
         </div>

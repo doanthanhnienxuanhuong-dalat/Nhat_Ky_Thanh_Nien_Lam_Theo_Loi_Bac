@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS public.stories (
   title TEXT NOT NULL,
   narrator_name TEXT,
   contributor_name TEXT,
+  contributor_phone TEXT,
+  contributor_role TEXT,
+  unit_type TEXT,
   contributor_unit TEXT,
   to_dan_pho TEXT,
   summary TEXT,
@@ -161,7 +164,7 @@ PUBLIC_CLOUDINARY_UPLOAD_PRESET=your-unsigned-preset</code></pre>
       </div>
 
       <div class="p-4 rounded-2xl bg-amber-100/70 border border-amber-300 text-amber-950 text-xs leading-relaxed">
-        <strong>💡 Lưu ý hữu ích:</strong> Dự án được trang bị sẵn cơ chế nén ảnh tự động và lưu trữ LocalStorage, nên ngay cả khi bạn chưa cấu hình Cloudinary hay Supabase, mọi chức năng như <em>Gửi câu chuyện mới, Thẩm định duyệt bài, Tìm kiếm thời gian thực, Lọc 37 Tổ dân phố</em> vẫn hoạt động trơn tru 100%!
+        <strong>💡 Lưu ý hữu ích:</strong> Dự án được trang bị sẵn cơ chế nén ảnh tự động và lưu trữ LocalStorage, nên ngay cả khi bạn chưa cấu hình Cloudinary hay Supabase, mọi chức năng như <em>Gửi câu chuyện mới, Thẩm định duyệt bài, Tìm kiếm thời gian thực, Lọc 6 khối đơn vị</em> vẫn hoạt động trơn tru 100%!
       </div>
     </div>
 

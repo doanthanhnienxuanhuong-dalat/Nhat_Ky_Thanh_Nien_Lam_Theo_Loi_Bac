@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Search, X, ChevronDown, Check, Sparkles } from 'lucide-react';
-import { getAllStories } from '@/lib/storage';
-import { withBase } from '@/lib/utils';
+import { Search, X, ChevronDown, Check } from 'lucide-react';
+import { getAllStories, syncStoriesFromSupabase, type Story } from '@/lib/storage';
+import { withBase, resolveImageUrl } from '@/lib/utils';
 
 function removeVietnameseTones(str: string): string {
   return str
@@ -28,8 +28,16 @@ export default function SearchBar() {
   const [periodDropdownOpen, setPeriodDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Click outside to close results dropdown
+  const [stories, setStories] = useState<Story[]>(() =>
+    getAllStories().filter((s) => s.status === 'approved')
+  );
+
+  // Click outside to close results dropdown + đồng bộ stories mới từ Supabase
   useEffect(() => {
+    const refresh = () => setStories(getAllStories().filter((s) => s.status === 'approved'));
+    window.addEventListener('stories-changed', refresh);
+    syncStoriesFromSupabase().then(refresh).catch(() => {});
+
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsSearching(false);
@@ -37,11 +45,10 @@ export default function SearchBar() {
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const stories = useMemo(() => {
-    return getAllStories().filter((s) => s.status === 'approved');
+    return () => {
+      window.removeEventListener('stories-changed', refresh);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, []);
 
   const results = useMemo(() => {
@@ -183,7 +190,7 @@ export default function SearchBar() {
                   className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-amber-50/60 border border-transparent hover:border-amber-200 transition-all group"
                 >
                   <img
-                    src={item.cover_url}
+                    src={resolveImageUrl(item.cover_url)}
                     alt={item.title}
                     className="w-12 h-14 object-cover object-center rounded-lg shrink-0 border border-slate-200 shadow-2xs"
                   />

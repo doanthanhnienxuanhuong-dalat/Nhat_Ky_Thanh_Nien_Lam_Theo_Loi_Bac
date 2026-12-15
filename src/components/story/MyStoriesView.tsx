@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getAllStories, getCurrentUser, type Story, type UserSession } from '@/lib/storage';
 import { withBase, formatDate, resolveImageUrl } from '@/lib/utils';
-import { PlusCircle, BookOpen, Clock, CheckCircle2, AlertCircle, Send, Trash2, Edit } from 'lucide-react';
+import { BookOpen, Clock, CheckCircle2, AlertCircle, Send, Trash2 } from 'lucide-react';
 
 export default function MyStoriesView() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -108,7 +108,7 @@ export default function MyStoriesView() {
       <div className="space-y-3">
         {stories.length === 0 ? (
           <div className="bg-[#FAF6F0] rounded-3xl border border-amber-200 p-12 text-center text-slate-500 text-xs sm:text-sm">
-            Tổ Dân Phố chưa có bài viết nào. Hãy bấm <strong>"Gửi bài viết mới"</strong> để lưu giữ ký ức hào hùng của quê hương!
+            Bạn chưa gửi bài viết nào từ thiết bị này. Hãy bấm <strong>"Gửi bài viết mới"</strong> để chia sẻ câu chuyện và ký ức lịch sử!
           </div>
         ) : (
           stories.map((s) => (

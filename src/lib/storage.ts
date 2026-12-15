@@ -47,6 +47,7 @@ export interface Story {
 }
 
 import { getCurrentSession, type UserAccount } from './auth';
+import { fetchStoriesFromSupabase, isSupabaseConfigured } from './supabase';
 import cauchuyenlichsuStories from '@/data/cauchuyenlichsu_stories.json';
 
 export type UserSession = UserAccount;
@@ -501,33 +502,134 @@ export const ALL_SEED_STORIES: Story[] = [
   ...(cauchuyenlichsuStories as Story[])
 ];
 
-const STORAGE_KEY_STORIES = 'dtn_hcm_stories_v5'; // Bump version to refresh all 20 rich stories
+const STORAGE_KEY_STORIES_LEGACY = 'dtn_hcm_stories_v5';
+const STORAGE_KEY_CUSTOM_STORIES = 'dtn_hcm_custom_stories_v6'; // Chỉ lưu bài mới/sửa của người dùng (tránh tràn 5MB localStorage)
+const STORAGE_KEY_CLOUD_STORIES = 'dtn_hcm_cloud_stories_v6';
+const STORAGE_KEY_DELETED_IDS = 'dtn_hcm_deleted_stories_v6';
 const STORAGE_KEY_FAVS = 'dtn_hcm_favorites_v5';
 
-// 1. LẤY DANH SÁCH BÀI VIẾT (Tự động kết hợp Seed Data và 2.000 bài viết lịch sử)
+const SEED_ID_SET = new Set(ALL_SEED_STORIES.map((s) => s.id));
+
+function readJsonArray<T>(key: string): T[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeJsonSafe(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (err) {
+    console.warn(`Không thể ghi LocalStorage (${key}):`, err);
+    return false;
+  }
+}
+
+/**
+ * Di chuyển dữ liệu tùy chỉnh từ key cũ (v5 chứa full 2.000 bài) sang key mới (v6 gọn nhẹ)
+ * để giải phóng ~2.8MB bộ nhớ localStorage cho trình duyệt.
+ */
+function migrateLegacyStorageIfNeeded(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const legacyRaw = localStorage.getItem(STORAGE_KEY_STORIES_LEGACY);
+    if (!legacyRaw) return;
+    const legacyList = JSON.parse(legacyRaw);
+    if (Array.isArray(legacyList)) {
+      const seedMap = new Map(ALL_SEED_STORIES.map((s) => [s.id, s]));
+      const customOnes = legacyList.filter((item: Story) => {
+        if (!item || !item.id) return false;
+        const orig = seedMap.get(item.id);
+        if (!orig) return true; // Bài viết do người dùng tạo mới
+        // Giữ lại nếu trạng thái hoặc nội dung đã bị chỉnh sửa so với seed gốc
+        return orig.status !== item.status || orig.title !== item.title || orig.body !== item.body;
+      });
+      if (customOnes.length > 0) {
+        const existing = readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES);
+        const mergedMap = new Map<string, Story>();
+        [...customOnes, ...existing].forEach((s) => mergedMap.set(s.id, s));
+        writeJsonSafe(STORAGE_KEY_CUSTOM_STORIES, Array.from(mergedMap.values()));
+      }
+    }
+    localStorage.removeItem(STORAGE_KEY_STORIES_LEGACY);
+  } catch {
+    // Bỏ qua nếu dữ liệu cũ bị hỏng
+  }
+}
+
+function getMergedStoriesList(): Story[] {
+  if (typeof window === 'undefined') return ALL_SEED_STORIES;
+  migrateLegacyStorageIfNeeded();
+
+  const customStories = readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES);
+  const cloudStories = readJsonArray<Story>(STORAGE_KEY_CLOUD_STORIES);
+  const deletedSet = new Set(readJsonArray<string>(STORAGE_KEY_DELETED_IDS));
+
+  // Độ ưu tiên cao nhất: custom local -> cloud Supabase -> seed gốc
+  const byId = new Map<string, Story>();
+  for (const s of ALL_SEED_STORIES) {
+    if (!deletedSet.has(s.id)) byId.set(s.id, s);
+  }
+  for (const s of cloudStories) {
+    if (s && s.id && !deletedSet.has(s.id)) byId.set(s.id, s);
+  }
+  for (const s of customStories) {
+    if (s && s.id && !deletedSet.has(s.id)) byId.set(s.id, s);
+  }
+
+  // Giữ bài người dùng / cloud mới nhất lên đầu
+  const customOrCloud: Story[] = [];
+  const seeds: Story[] = [];
+  for (const s of byId.values()) {
+    if (!SEED_ID_SET.has(s.id) || customStories.some((c) => c.id === s.id) || cloudStories.some((c) => c.id === s.id)) {
+      customOrCloud.push(s);
+    } else {
+      seeds.push(s);
+    }
+  }
+  customOrCloud.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  return [...customOrCloud, ...seeds];
+}
+
+// 1. LẤY DANH SÁCH BÀI VIẾT (Kết hợp Seed Data, Cloud Supabase & bài viết người dùng)
 export function getAllStories(): Story[] {
   if (typeof window === 'undefined') return ALL_SEED_STORIES;
+  return getMergedStoriesList();
+}
 
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_STORIES);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY_STORIES, JSON.stringify(ALL_SEED_STORIES));
-      return ALL_SEED_STORIES;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      if (parsed.length < 100) {
-        // Tự động làm giàu kho bài viết bằng 2000 bài cào được
-        const merged = [...parsed, ...(cauchuyenlichsuStories as Story[])];
-        localStorage.setItem(STORAGE_KEY_STORIES, JSON.stringify(merged));
-        return merged;
-      }
-      return parsed;
-    }
-    return ALL_SEED_STORIES;
-  } catch {
-    return ALL_SEED_STORIES;
+// Kiểm tra xem bài viết có phải được tạo từ chính trình duyệt này hay không
+export function isLocalBrowserStory(storyId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  return readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES).some(
+    (s) => s.id === storyId && s.id.startsWith('user-story-')
+  );
+}
+
+// 1.1. ĐỒNG BỘ DỮ LIỆU TỪ SUPABASE CLOUD VỀ CLIENT
+let _lastCloudSyncAt = 0;
+export async function syncStoriesFromSupabase(force = false): Promise<Story[]> {
+  if (typeof window === 'undefined' || !isSupabaseConfigured()) {
+    return getAllStories();
   }
+  // Tránh gọi lặp lại quá dày trong 5 giây trừ khi ép buộc
+  if (!force && Date.now() - _lastCloudSyncAt < 5000) {
+    return getAllStories();
+  }
+  _lastCloudSyncAt = Date.now();
+  const cloud = await fetchStoriesFromSupabase();
+  if (cloud && Array.isArray(cloud)) {
+    writeJsonSafe(STORAGE_KEY_CLOUD_STORIES, cloud);
+    window.dispatchEvent(new Event('stories-changed'));
+  }
+  return getAllStories();
 }
 
 export const DEFAULT_CHARACTERS: HistoricalCharacter[] = [
@@ -585,9 +687,6 @@ export function submitNewStory(
   data: Omit<Story, 'id' | 'slug' | 'created_at' | 'status' | 'read_minutes'>,
   initialStatus: 'draft' | 'pending' | 'approved' = 'pending'
 ): Story {
-  const current = getAllStories();
-  const session = getCurrentSession();
-
   const finalUnit = data.contributor_unit || data.to_dan_pho || 'Phường Xuân Hương — Đà Lạt';
   const finalContributor = data.contributor_name || 'Đoàn viên / Người dân Phường Xuân Hương';
 
@@ -622,9 +721,10 @@ export function submitNewStory(
     likes_count: 0
   };
 
-  const updated = [newStory, ...current];
   if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY_STORIES, JSON.stringify(updated));
+    const customList = readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES);
+    const updatedCustom = [newStory, ...customList.filter((s) => s.id !== newStory.id)];
+    writeJsonSafe(STORAGE_KEY_CUSTOM_STORIES, updatedCustom);
     window.dispatchEvent(new Event('stories-changed'));
   }
   return newStory;
@@ -685,7 +785,7 @@ export function updateStory(id: string, updates: Partial<Omit<Story, 'id' | 'cre
       .replace(/\s+/g, '-') + '-' + Date.now().toString().slice(-4);
   }
 
-  list[index] = {
+  const updatedStory: Story = {
     ...current,
     ...updates,
     slug,
@@ -693,7 +793,14 @@ export function updateStory(id: string, updates: Partial<Omit<Story, 'id' | 'cre
   };
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY_STORIES, JSON.stringify(list));
+    const customList = readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES);
+    const idxCustom = customList.findIndex((s) => s.id === id);
+    if (idxCustom >= 0) {
+      customList[idxCustom] = updatedStory;
+    } else {
+      customList.unshift(updatedStory);
+    }
+    writeJsonSafe(STORAGE_KEY_CUSTOM_STORIES, customList);
     window.dispatchEvent(new Event('stories-changed'));
   }
   return true;
@@ -724,11 +831,18 @@ export function deleteStory(id: string): boolean {
     }
   }
 
-  const filtered = list.filter((s) => s.id !== id);
-  if (filtered.length === list.length) return false;
-
   if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY_STORIES, JSON.stringify(filtered));
+    const customList = readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES).filter((s) => s.id !== id);
+    writeJsonSafe(STORAGE_KEY_CUSTOM_STORIES, customList);
+
+    const cloudList = readJsonArray<Story>(STORAGE_KEY_CLOUD_STORIES).filter((s) => s.id !== id);
+    writeJsonSafe(STORAGE_KEY_CLOUD_STORIES, cloudList);
+
+    const deletedIds = readJsonArray<string>(STORAGE_KEY_DELETED_IDS);
+    if (!deletedIds.includes(id)) {
+      deletedIds.push(id);
+      writeJsonSafe(STORAGE_KEY_DELETED_IDS, deletedIds);
+    }
     window.dispatchEvent(new Event('stories-changed'));
   }
   return true;
@@ -746,16 +860,32 @@ export function updateStoryStatus(id: string, status: 'approved' | 'rejected', r
   const index = list.findIndex((s) => s.id === id);
   if (index === -1) return false;
 
-  list[index].status = status;
-  if (status === 'approved') {
-    list[index].published_at = new Date().toISOString();
-    list[index].reject_reason = undefined;
-  } else if (status === 'rejected') {
-    list[index].reject_reason = rejectReason || 'Nội dung chưa đầy đủ căn cứ xác thực.';
-  }
+  const updatedStory: Story = {
+    ...list[index],
+    status,
+    published_at: status === 'approved' ? new Date().toISOString() : list[index].published_at,
+    reject_reason:
+      status === 'rejected'
+        ? rejectReason || 'Nội dung chưa đầy đủ căn cứ xác thực.'
+        : undefined,
+  };
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY_STORIES, JSON.stringify(list));
+    const customList = readJsonArray<Story>(STORAGE_KEY_CUSTOM_STORIES);
+    const idxCustom = customList.findIndex((s) => s.id === id);
+    if (idxCustom >= 0) {
+      customList[idxCustom] = updatedStory;
+    } else {
+      customList.unshift(updatedStory);
+    }
+    writeJsonSafe(STORAGE_KEY_CUSTOM_STORIES, customList);
+
+    const cloudList = readJsonArray<Story>(STORAGE_KEY_CLOUD_STORIES);
+    const idxCloud = cloudList.findIndex((s) => s.id === id);
+    if (idxCloud >= 0) {
+      cloudList[idxCloud] = updatedStory;
+      writeJsonSafe(STORAGE_KEY_CLOUD_STORIES, cloudList);
+    }
     window.dispatchEvent(new Event('stories-changed'));
   }
   return true;
