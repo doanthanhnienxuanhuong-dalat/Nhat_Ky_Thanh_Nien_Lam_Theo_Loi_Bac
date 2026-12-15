@@ -13,25 +13,26 @@ jobs:
       - name: Ping Supabase to prevent project pausing (Keep-Alive)
         run: |
           if [ -n "${{ secrets.PUBLIC_SUPABASE_URL }}" ]; then
-            curl -s -X GET "${{ secrets.PUBLIC_SUPABASE_URL }}/rest/v1/categories?select=id&limit=1" \
+            curl -sf -X GET "${{ secrets.PUBLIC_SUPABASE_URL }}/rest/v1/stories?select=id&limit=1" \
               -H "apikey: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}" \
-              -H "Authorization: Bearer ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}"
+              -H "Authorization: Bearer ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}" > /dev/null
             echo "Ping Supabase thành công!"
           else
             echo "Chưa cấu hình SUPABASE_URL secret, bỏ qua."
           fi
 
-      - name: Trigger Build Workflow
+      - name: Checkout repository
         uses: actions/checkout@v4
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Install & Build
         run: |
-          npm ci
+          npm install
           npm run build
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
-
+          PUBLIC_CLOUDINARY_CLOUD_NAME: ${{ secrets.PUBLIC_CLOUDINARY_CLOUD_NAME }}
+          PUBLIC_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
