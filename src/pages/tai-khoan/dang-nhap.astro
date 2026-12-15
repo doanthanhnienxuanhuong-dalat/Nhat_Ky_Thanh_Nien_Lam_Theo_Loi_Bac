@@ -1,10 +1,20 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
+import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 import LoginForm from '@/components/auth/LoginForm';
 ---
 
 <RootLayout title="Đăng nhập xác thực — Đoàn TNCS Hồ Chí Minh Phường Xuân Hương, Đà Lạt">
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+  <PageHeroBanner
+    breadcrumb="Ban Quản trị"
+    badgeText="Xác thực kiểm duyệt"
+    title="CỔNG QUẢN TRỊ BAN BIÊN TẬP"
+    subtitle="Khu vực dành riêng cho Ban Biên tập & Tuyên giáo Đoàn Phường Xuân Hương phê duyệt câu chuyện."
+    image="/images/thoi-hoa-lua/featured.jpg"
+    compact={true}
+  />
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
     <LoginForm client:load />
   </main>
 </RootLayout>

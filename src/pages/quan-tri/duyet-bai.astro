@@ -1,39 +1,31 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
+import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 import AdminModerationQueue from '@/components/admin/AdminModerationQueue';
 import { withBase } from '@/lib/utils';
 ---
 
 <RootLayout title="Hàng đợi Kiểm duyệt & Thẩm định — Phường Xuân Hương, Đà Lạt">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-    
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-amber-200/80">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-red-800 uppercase tracking-widest bg-red-100 px-3.5 py-1 rounded-full border border-red-300">
-            ★ Ban Biên tập & Tuyên giáo Đoàn Phường Xuân Hương
-          </span>
-        </div>
-        <h1 class="font-serif font-black text-2xl sm:text-3xl text-slate-900 mt-2.5">
-          Thẩm Định & Xuất Bản Ký Ức
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-600 mt-1">
-          Hệ thống kiểm duyệt đa tầng: Kiểm duyệt tư liệu từ 37 Tổ Dân Phố trước khi xuất bản rộng rãi trên toàn quốc.
-        </p>
-      </div>
+  <PageHeroBanner
+    breadcrumb="Ban Quản trị"
+    badgeText="Ban Biên tập & Tuyên giáo"
+    title="THẨM ĐỊNH & XUẤT BẢN KÝ ỨC"
+    subtitle="Hệ thống kiểm duyệt đa tầng: Xác thực tư liệu đóng góp từ 6 khối đơn vị tại Phường Xuân Hương trước khi xuất bản rộng rãi."
+    image="/images/thoi-hoa-lua/featured.jpg"
+    compact={true}
+  />
 
-      <div class="flex items-center gap-3">
-        <a
-          href={withBase('/huong-dan-tich-hop')}
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-slate-700 hover:text-red-700 border border-amber-300 text-xs sm:text-sm font-bold shadow-xs transition-colors"
-        >
-          <span>⚡ Hướng dẫn Supabase & Cloudinary</span>
-        </a>
-      </div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <div class="flex justify-end mb-6">
+      <a
+        href={withBase('/huong-dan-tich-hop')}
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-amber-50 text-slate-700 hover:text-red-700 border border-amber-300 text-xs sm:text-sm font-bold shadow-xs transition-colors"
+      >
+        <span>⚡ Hướng dẫn Supabase & Cloudinary</span>
+      </a>
     </div>
 
     <!-- Hàng đợi kiểm duyệt tương tác thật 100% -->
     <AdminModerationQueue client:load />
-
   </div>
 </RootLayout>

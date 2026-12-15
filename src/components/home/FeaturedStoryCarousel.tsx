@@ -60,12 +60,12 @@ export default function FeaturedStoryCarousel({ stories }: Props) {
       {/* Thẻ nội dung chính (Ảnh trái, chữ phải) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         
-        {/* Cột trái: Ảnh tư liệu lớn */}
-        <div className="md:col-span-6 rounded-2xl overflow-hidden aspect-[16/10] bg-slate-900 border border-amber-200/80 shadow-xs relative group">
+        {/* Cột trái: Ảnh tư liệu lớn sáng rõ */}
+        <div className="md:col-span-6 rounded-2xl overflow-hidden aspect-[16/10] bg-stone-100 border border-amber-200/80 shadow-xs relative group">
           <img
             src={resolveImageUrl(currentStory.cover_url)}
             alt={currentStory.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 filter brightness-95"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-red-700/90 text-amber-200 text-xs font-bold shadow backdrop-blur-xs">
             {currentStory.category_name}

@@ -1,51 +1,80 @@
 ---
 import { withBase } from '@/lib/utils';
 import UserAuthNav from '@/components/common/UserAuthNav';
+
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const isActive = (path: string) => {
+  const target = withBase(path).replace(/\/+$/, '') || '/';
+  if (path === '/') {
+    return currentPath === target || currentPath === withBase('/').replace(/\/+$/, '');
+  }
+  return currentPath.startsWith(target);
+};
+
+const navLinks = [
+  { href: '/', label: 'Trang chủ' },
+  { href: '/thu-vien', label: 'Thư viện ký ức' },
+  { href: '/dia-chi-do', label: 'Địa chỉ Đỏ' },
+  { href: '/dong-thoi-gian', label: 'Dòng thời gian' },
+  { href: '/ve-de-an', label: 'Về đề án' },
+];
 ---
 
-<header class="sticky top-0 z-40 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-amber-200/80 shadow-2xs">
+<header class="sticky top-0 z-40 bg-[#FAF6F0]/92 backdrop-blur-lg border-b border-amber-200/80 shadow-xs">
+  {/* Dải ruy-băng đỏ cờ - vàng sao thanh mảnh tạo điểm nhấn trang trọng */}
+  <div class="h-1 w-full bg-gradient-to-r from-red-800 via-amber-500 to-red-800"></div>
+
   <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between h-16 sm:h-18 gap-2 sm:gap-4">
+    <div class="flex items-center justify-between h-16 sm:h-[68px] gap-2 sm:gap-4">
       
       {/* 1. Logo Đoàn & Tiêu đề đề án gọn gàng, sắc nét */}
-      <a href={withBase('/')} class="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
-        <img
-          src={withBase('/images/thoi-hoa-lua/logo-doan.webp')}
-          alt="Huy hiệu Đoàn TNCS Hồ Chí Minh"
-          class="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-xs group-hover:scale-105 transition-transform"
-        />
+      <a href={withBase('/')} class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+        <div class="relative p-1 rounded-xl bg-white/80 border border-amber-200/80 shadow-2xs group-hover:scale-105 transition-transform">
+          <img
+            src={withBase('/images/thoi-hoa-lua/logo-doan.webp')}
+            alt="Huy hiệu Đoàn TNCS Hồ Chí Minh"
+            class="w-7 h-7 sm:w-8 sm:h-8 object-contain"
+          />
+        </div>
 
         <div class="shrink-0">
-          <div class="text-[9px] sm:text-[10px] font-bold text-red-800 uppercase tracking-wider leading-none flex items-center gap-1">
-            <span>★</span>
+          <div class="text-[9px] sm:text-[10px] font-extrabold text-red-800 uppercase tracking-wider leading-none flex items-center gap-1">
+            <span class="text-amber-500">★</span>
             <span>ĐOÀN PHƯỜNG XUÂN HƯƠNG</span>
           </div>
-          <div class="font-serif font-black text-slate-900 text-xs sm:text-sm tracking-tight mt-0.5 group-hover:text-red-700 transition-colors whitespace-nowrap">
+          <div class="font-serif font-black text-slate-900 text-xs sm:text-sm tracking-tight mt-0.5 group-hover:text-red-800 transition-colors whitespace-nowrap">
             NHẬT KÝ LÀM THEO LỜI BÁC
           </div>
         </div>
       </a>
 
-      {/* 2. Menu Điều hướng tinh gọn, thanh lịch */}
-      <nav class="hidden lg:flex items-center gap-1 xl:gap-2 text-xs xl:text-sm font-semibold text-stone-700">
-        <a href={withBase('/')} class="px-3 py-1.5 rounded-full hover:text-red-700 hover:bg-stone-100 transition-colors whitespace-nowrap">
-          Trang chủ
-        </a>
-        <a href={withBase('/thu-vien')} class="px-3 py-1.5 rounded-full hover:text-red-700 hover:bg-stone-100 transition-colors whitespace-nowrap">
-          Thư viện ký ức
-        </a>
-        <a href={withBase('/dia-chi-do')} class="px-3 py-1.5 rounded-full hover:text-red-700 hover:bg-stone-100 transition-colors whitespace-nowrap">
-          Địa chỉ Đỏ
-        </a>
-        <a href={withBase('/dong-thoi-gian')} class="px-3 py-1.5 rounded-full hover:text-red-700 hover:bg-stone-100 transition-colors whitespace-nowrap">
-          Dòng thời gian
-        </a>
-        <a href={withBase('/#don-vi-dong-gop')} class="px-3 py-1.5 rounded-full hover:text-red-700 hover:bg-stone-100 transition-colors whitespace-nowrap">
+      {/* 2. Menu Điều hướng tinh gọn, thanh lịch có trạng thái Active */}
+      <nav class="hidden lg:flex items-center gap-1 xl:gap-1.5 text-xs xl:text-[13px] font-semibold text-stone-700">
+        {navLinks.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <a
+              href={withBase(item.href)}
+              class={`px-3 py-1.5 rounded-full transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                active
+                  ? 'bg-red-800/10 text-red-900 font-bold ring-1 ring-red-700/20'
+                  : 'hover:text-red-800 hover:bg-stone-200/60'
+              }`}
+            >
+              {active && <span class="w-1.5 h-1.5 rounded-full bg-red-700"></span>}
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
+        <a
+          href={withBase('/#don-vi-dong-gop')}
+          class="px-3 py-1.5 rounded-full hover:text-red-800 hover:bg-stone-200/60 transition-all whitespace-nowrap"
+        >
           Đơn vị đóng góp
         </a>
       </nav>
 
-      {/* 3. Khung tài khoản & Nút thao tác (RBAC phân quyền) + Mobile Button */}
+      {/* 3. Khung tài khoản & Nút thao tác + Mobile Button */}
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <UserAuthNav client:load />
 
@@ -54,7 +83,7 @@ import UserAuthNav from '@/components/common/UserAuthNav';
           id="btnToggleMobileMenu"
           type="button"
           aria-label="Mở menu điều hướng"
-          class="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-700 hover:bg-amber-100 border border-amber-300 transition-colors"
+          class="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-700 hover:bg-amber-100 border border-amber-300/80 bg-white/70 transition-colors"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
@@ -79,15 +108,18 @@ import UserAuthNav from '@/components/common/UserAuthNav';
     <a href={withBase('/dong-thoi-gian')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
       ⏳ Dòng thời gian lịch sử
     </a>
-    <a href={withBase('/#bang-xep-hang')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      🏆 Bảng xếp hạng 37 Tổ Dân Phố
-    </a>
     <a href={withBase('/ve-de-an')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      ℹ️ Về đề án
+      ℹ️ Về đề án Thời hoa lửa
+    </a>
+    <a href={withBase('/#don-vi-dong-gop')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
+      🏆 Đơn vị đóng góp (6 khối)
     </a>
     <div class="border-t border-amber-200/80 my-1"></div>
-    <a href={withBase('/tai-khoan/dang-nhap')} class="block px-3 py-2 rounded-xl font-bold text-red-800 hover:bg-amber-100">
-      🔐 Đăng nhập (37 Tổ Dân Phố & Admin)
+    <a href={withBase('/gui-cau-chuyen')} class="block px-3 py-2 rounded-xl font-bold text-red-800 hover:bg-amber-100">
+      ✍️ Gửi câu chuyện mới
+    </a>
+    <a href={withBase('/quan-tri/duyet-bai')} class="block px-3 py-2 rounded-xl font-semibold text-stone-700 hover:bg-amber-100">
+      🛡️ Ban Quản trị & Duyệt bài
     </a>
   </div>
 </header>

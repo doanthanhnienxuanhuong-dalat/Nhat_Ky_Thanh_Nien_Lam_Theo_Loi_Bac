@@ -2,7 +2,6 @@
 import RootLayout from '@/layouts/RootLayout.astro';
 import SearchBar from '@/components/search/SearchBar';
 import EmberSparks from '@/components/common/EmberSparks';
-import BookOpeningIntro from '@/components/common/BookOpeningIntro';
 import FeaturedStoryCarousel from '@/components/home/FeaturedStoryCarousel';
 import InteractiveTimelineGsap from '@/components/home/InteractiveTimelineGsap';
 import LeaderboardSection from '@/components/home/LeaderboardSection';
@@ -56,22 +55,19 @@ const CATEGORIES = [
 ---
 
 <RootLayout title="Nhật Ký Thanh Niên Làm Theo Lời Bác — Phường Xuân Hương, Đà Lạt">
-  
-  {/* Hiệu ứng 3D mở cuốn sách ký ức khi vừa vào trang */}
-  <BookOpeningIntro client:load />
 
-  <!-- ================= 1. HERO BANNER THỜI HOA LỬA (CHUẨN 100% THEO ẢNH ĐÍNH KÈM) ================= -->
+  <!-- ================= 1. HERO BANNER THỜI HOA LỬA (ẢNH NỀN SÁNG RÕ, ĐẲNG CẤP) ================= -->
   <section class="relative text-white overflow-hidden border-b-4 border-amber-500 shadow-hero min-h-[520px] sm:min-h-[580px] lg:min-h-[640px] flex items-center">
     
-    {/* Hình nền Bức họa toàn cảnh Thời Hoa Lửa chuẩn ảnh đính kèm */}
-    <div class="absolute inset-0 z-0">
+    {/* Hình nền Bức họa toàn cảnh Thời Hoa Lửa thuần khiết, không bị phủ tối */}
+    <div class="absolute inset-0 z-0 bg-[#3B100A]">
       <img
         src={withBase('/images/thoi-hoa-lua/hero-banner-chinh-thuc.jpg')}
         alt="Thời hoa lửa - Ký ức sống mãi"
-        class="w-full h-full object-cover object-left-center sm:object-center filter brightness-95 contrast-105"
+        class="w-full h-full object-cover object-left sm:object-center"
       />
-      {/* Lớp phủ chuyển màu gradient tinh tế để nổi bật tiêu đề bên phải */}
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-black/40 lg:to-slate-950/90"></div>
+      {/* Giữ 100% độ sáng phần bức họa bên trái, chỉ làm dịu cực nhẹ phía chữ bên phải & chân mobile */}
+      <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent lg:bg-gradient-to-l lg:from-[#1f0605]/45 lg:via-[#1f0605]/15 lg:to-transparent pointer-events-none"></div>
     </div>
 
     {/* Hiệu ứng tàn lửa hoa lửa bập bùng (Ember Sparks) */}
@@ -80,44 +76,44 @@ const CATEGORIES = [
     <div class="max-w-7xl mx-auto relative z-10 w-full px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         
-        {/* Khoảng trống bên trái (cột 1-5 trên desktop) dành cho tác phẩm chân dung lịch sử */}
-        <div class="hidden lg:block lg:col-span-5 pointer-events-none"></div>
+        {/* Khoảng trống bên trái (cột 1-6 trên desktop) tôn vinh trọn vẹn bức họa lịch sử */}
+        <div class="hidden lg:block lg:col-span-6 pointer-events-none"></div>
 
-        {/* Khối thông tin bên phải (cột 6-12) chuẩn 100% theo ảnh đính kèm */}
-        <div class="lg:col-span-7 text-center lg:text-left space-y-4 sm:space-y-5 lg:pl-6">
+        {/* Khối thông tin bên phải (cột 7-12) */}
+        <div class="lg:col-span-6 text-center lg:text-left space-y-4 sm:space-y-5 lg:pl-4">
           
           {/* Logo / Huy hiệu Đề án Thời Hoa Lửa */}
           <div class="flex items-center justify-center lg:justify-start gap-2.5">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-950/80 backdrop-blur-md border border-amber-400/60 text-amber-300 text-xs font-bold shadow-xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#3D0D0D]/75 backdrop-blur-md border border-amber-400/60 text-amber-300 text-xs font-bold shadow-xl">
               <span class="text-amber-400">★</span>
               <span class="tracking-wide uppercase">CÂU CHUYỆN THỜI HOA LỬA</span>
               <span class="text-amber-400">★</span>
             </div>
           </div>
 
-          {/* Tiêu đề hào hùng chuẩn ảnh: "Mỗi nhân chứng là một trang sử sống" */}
-          <h1 class="font-serif font-black text-3xl sm:text-5xl lg:text-[56px] text-white tracking-tight leading-[1.15] drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]">
+          {/* Tiêu đề hào hùng: "Mỗi nhân chứng là một trang sử sống" */}
+          <h1 class="font-serif font-black text-3xl sm:text-5xl lg:text-[54px] text-white tracking-tight leading-[1.15] drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]">
             Mỗi nhân chứng <br />
-            là một <span class="text-amber-400 font-serif italic drop-shadow-[0_4px_20px_rgba(245,158,11,0.6)]">trang sử sống</span>
+            là một <span class="text-amber-400 font-serif italic drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]">trang sử sống</span>
           </h1>
 
-          {/* Mô tả chuẩn ảnh */}
-          <p class="text-sm sm:text-base lg:text-lg text-amber-100/90 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 drop-shadow-md">
+          {/* Mô tả */}
+          <p class="text-sm sm:text-base lg:text-lg text-amber-50 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
             Lưu giữ ký ức của dân tộc Việt Nam qua những câu chuyện được chính nhân chứng và cộng đồng kể lại.
           </p>
 
-          {/* 2 nút bấm bo tròn chuẩn ảnh: "Khám phá câu chuyện →" & "Gửi câu chuyện →" */}
+          {/* 2 nút bấm bo tròn */}
           <div class="pt-3 flex flex-wrap items-center justify-center lg:justify-start gap-3.5 sm:gap-4">
             <a 
               href={withBase('/thu-vien')} 
-              class="inline-flex items-center gap-2.5 bg-[#B31F24] hover:bg-[#8F161A] text-white px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95"
+              class="inline-flex items-center gap-2.5 bg-[#B31F24] hover:bg-[#8F161A] text-white px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold shadow-2xl border border-amber-400/30 transition-all duration-300 hover:scale-105 active:scale-95"
             >
               <span>Khám phá câu chuyện</span>
               <span class="text-base leading-none">→</span>
             </a>
             <a 
               href={withBase('/gui-cau-chuyen')} 
-              class="inline-flex items-center gap-2.5 bg-black/40 hover:bg-black/60 border border-white/40 hover:border-amber-400 text-white px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 backdrop-blur-sm active:scale-95 shadow-lg"
+              class="inline-flex items-center gap-2.5 bg-black/35 hover:bg-black/55 border border-white/50 hover:border-amber-400 text-white px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 backdrop-blur-md active:scale-95 shadow-lg"
             >
               <span>Gửi câu chuyện</span>
               <span class="text-base leading-none">→</span>
@@ -125,7 +121,7 @@ const CATEGORIES = [
           </div>
 
           {/* Thông tin đơn vị tổ chức Phường Xuân Hương */}
-          <div class="pt-2 text-[11px] sm:text-xs text-amber-200/80 font-medium flex items-center justify-center lg:justify-start gap-2">
+          <div class="pt-2 text-[11px] sm:text-xs text-amber-200 font-semibold flex items-center justify-center lg:justify-start gap-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
             <span>🏛️ Đề án số hóa Đoàn TNCS Hồ Chí Minh Phường Xuân Hương — Đà Lạt</span>
           </div>
 
@@ -173,9 +169,9 @@ const CATEGORIES = [
             src={withBase(cat.img)} 
             alt={cat.name} 
             loading="lazy" 
-            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 filter sepia-[0.35] brightness-90 contrast-105" 
+            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
           />
-          <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+          <div class="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
           
           {/* Thông tin ở đáy thẻ */}
           <div class="absolute bottom-3.5 left-3.5 right-3.5 text-white">
@@ -222,11 +218,11 @@ const CATEGORIES = [
       {recentStories.map((story) => (
         <article class="group bg-[#FAF6F0] rounded-3xl overflow-hidden border border-amber-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
           {/* Ảnh trên aspect-[16/10] */}
-          <div class="aspect-[16/10] overflow-hidden bg-slate-900 relative">
+          <div class="aspect-[16/10] overflow-hidden bg-stone-100 relative">
             <img 
               src={resolveImageUrl(story.cover_url)} 
               alt={story.title} 
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 filter brightness-95" 
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
             />
           </div>
 
@@ -292,14 +288,15 @@ const CATEGORIES = [
       </div>
     </div>
 
-    {/* Khối Banner Gỗ ấm áp & Nút gửi câu chuyện */}
-    <div class="relative bg-stone-950 py-16 sm:py-20 px-4 overflow-hidden text-white">
-      <div class="absolute inset-0 z-0 opacity-40">
+    {/* Khối Banner ảnh sáng rõ & Nút gửi câu chuyện */}
+    <div class="relative bg-[#3B100A] py-16 sm:py-20 px-4 overflow-hidden text-white">
+      <div class="absolute inset-0 z-0">
         <img
-          src={withBase('/images/vintage-footer-bg.jpg')}
+          src={withBase('/images/thoi-hoa-lua/cta-bg.jpg')}
           alt="Bút tích thời hoa lửa"
-          class="w-full h-full object-cover filter contrast-125"
+          class="w-full h-full object-cover object-center"
         />
+        <div class="absolute inset-0 bg-gradient-to-r from-[#280909]/80 via-[#280909]/45 to-black/20"></div>
       </div>
 
       <div class="max-w-4xl mx-auto relative z-10 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-8">

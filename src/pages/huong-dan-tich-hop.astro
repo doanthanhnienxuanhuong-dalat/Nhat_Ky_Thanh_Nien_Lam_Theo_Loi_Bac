@@ -1,22 +1,19 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
+import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 ---
 
 <RootLayout title="Hướng dẫn tích hợp Supabase & Cloudinary — Phường Xuân Hương, Đà Lạt">
+  <PageHeroBanner
+    breadcrumb="Hướng dẫn tích hợp"
+    badgeText="Tài liệu kỹ thuật"
+    title="HƯỚNG DẪN TÍCH HỢP SUPABASE & CLOUDINARY"
+    subtitle="Kiến trúc Hybrid tối ưu: Đồng bộ dữ liệu câu chuyện và hình ảnh tư liệu vĩnh viễn lên Đám mây."
+    image="/images/thoi-hoa-lua/cta-bg.jpg"
+    compact={true}
+  />
+
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">
-    
-    {/* HEADER TIÊU ĐỀ */}
-    <div class="border-b border-amber-200/80 pb-6">
-      <div class="inline-flex items-center gap-2 text-xs font-bold text-red-800 uppercase tracking-widest bg-red-100 px-3.5 py-1 rounded-full border border-red-200 mb-3">
-        ★ TÀI LIỆU KỸ THUẬT & HƯỚNG DẪN KẾT NỐI
-      </div>
-      <h1 class="font-serif font-black text-3xl sm:text-4xl text-slate-900 tracking-tight">
-        Hướng Dẫn Tích Hợp Supabase & Cloudinary
-      </h1>
-      <p class="text-sm text-slate-600 mt-2 max-w-3xl leading-relaxed">
-        Hệ thống được thiết kế theo kiến trúc <strong>Hybrid Tối ưu</strong>: Mặc định hoạt động 100% trơn tru với LocalStorage. Khi kết nối Supabase và Cloudinary, dữ liệu sẽ tự động đồng bộ vĩnh viễn lên Đám mây phục vụ hàng triệu độc giả.
-      </p>
-    </div>
 
     {/* PHẦN 1: HƯỚNG DẪN SUPABASE */}
     <div class="bg-[#FAF6F0] rounded-3xl border border-amber-200/90 p-6 sm:p-8 shadow-xs space-y-6">

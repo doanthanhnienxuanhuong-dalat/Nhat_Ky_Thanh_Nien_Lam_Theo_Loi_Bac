@@ -1,5 +1,6 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
+import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 import { withBase } from '@/lib/utils';
 
 const RELICS = [
@@ -80,26 +81,13 @@ const RELICS = [
 
 <RootLayout title="Địa chỉ Đỏ & Di tích Lịch sử Phường Xuân Hương — Đà Lạt">
   
-  <!-- Hero Banner Địa chỉ Đỏ hào hùng phong cách Thời Hoa Lửa -->
-  <section 
-    class="relative text-white py-16 sm:py-24 px-4 border-b-4 border-amber-500 overflow-hidden shadow-hero"
-    style={`background-image: linear-gradient(to bottom, rgba(30, 20, 15, 0.8), rgba(20, 15, 10, 0.94)), url('${withBase('/images/thoi-hoa-lua-banner-ref.jpg')}'); background-size: cover; background-position: center;`}
-  >
-    <div class="max-w-5xl mx-auto text-center relative z-10">
-      <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-300 bg-black/60 px-4 py-1.5 rounded-full border border-amber-400/50 mb-4 shadow-lg">
-        <a href={withBase('/')} class="hover:text-white transition-colors">Trang chủ</a>
-        <span>/</span>
-        <span class="text-amber-400 uppercase tracking-wider">Phường Xuân Hương — Đà Lạt</span>
-      </div>
-
-      <h1 class="font-serif font-black text-3xl sm:text-5xl text-white tracking-tight leading-tight mb-4 drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]">
-        ĐỊA CHỈ ĐỎ & DI TÍCH LỊCH SỬ ĐÀ LẠT
-      </h1>
-      <p class="text-sm sm:text-lg text-amber-100 max-w-3xl mx-auto leading-relaxed drop-shadow font-medium">
-        Hành trình về nguồn khám phá những mốc son bất khuất như <strong>Nhà lao Thiếu nhi Đà Lạt</strong>, Khu phố Ánh Sáng, Trường CĐ Sư phạm và trái tim lịch sử Hồ Xuân Hương.
-      </p>
-    </div>
-  </section>
+  <PageHeroBanner
+    breadcrumb="Địa chỉ Đỏ Đà Lạt"
+    badgeText="Phường Xuân Hương"
+    title="ĐỊA CHỈ ĐỎ & DI TÍCH LỊCH SỬ ĐÀ LẠT"
+    subtitle="Hành trình về nguồn khám phá những mốc son bất khuất như Nhà lao Thiếu nhi Đà Lạt, Khu phố Ánh Sáng, Trường CĐ Sư phạm và trái tim lịch sử Hồ Xuân Hương."
+    image="/images/thoi-hoa-lua/hero-ban-do.jpg"
+  />
 
   <!-- Danh sách các Địa chỉ Đỏ (Thẻ dựng đứng trang trọng) -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -108,14 +96,14 @@ const RELICS = [
       {RELICS.map((relic) => (
         <article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group hover:-translate-y-1">
           
-          {/* Ảnh di tích dựng đứng (aspect-[4/3] sang aspect-[3/4] portrait) */}
-          <div class="relative aspect-[4/3] overflow-hidden bg-slate-900">
+          {/* Ảnh di tích sáng rõ, chỉ làm dịu phần đáy chứa địa chỉ */}
+          <div class="relative aspect-[4/3] overflow-hidden bg-stone-100">
             <img 
               src={withBase(relic.image)} 
               alt={relic.name}
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter brightness-95" 
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
+            <div class="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent"></div>
             
             <div class="absolute top-3 left-3 bg-red-700/95 text-amber-200 border border-amber-300/40 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow">
               {relic.category}
@@ -172,7 +160,7 @@ const RELICS = [
             Hành Trình Về Nguồn — Tuổi Trẻ Phường Xuân Hương
           </h3>
           <p class="text-xs sm:text-sm text-amber-100/90 mt-1 max-w-2xl leading-relaxed">
-            Mỗi di tích là một trang sử sống động, nhắc nhở đoàn viên thanh niên 37 Tổ dân phố luôn khắc sâu lòng biết ơn và tiếp nối truyền thống anh hùng của quê hương Đà Lạt.
+            Mỗi di tích là một trang sử sống động, nhắc nhở đoàn viên thanh niên, học sinh và nhân dân Phường Xuân Hương luôn khắc sâu lòng biết ơn và tiếp nối truyền thống anh hùng của quê hương Đà Lạt.
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
+import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 import { withBase } from '@/lib/utils';
 
 const MILESTONES = [
@@ -72,28 +73,13 @@ const MILESTONES = [
 
 <RootLayout title="Những mốc son lịch sử Tuổi trẻ - Nhật Ký Làm Theo Lời Bác">
   
-  <!-- Hero Banner Dòng thời gian với ảnh tư liệu lịch sử hào hùng -->
-  <section 
-    class="relative text-white py-14 sm:py-20 px-4 border-b-4 border-amber-500 overflow-hidden shadow-hero"
-    style={`background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.94)), url('${withBase('/images/thoi-hoa-lua/hero-sukien.jpg')}'); background-size: cover; background-position: center;`}
-  >
-    <div class="absolute inset-0 bg-gradient-to-r from-red-950/60 via-transparent to-black/60 pointer-events-none"></div>
-
-    <div class="max-w-5xl mx-auto text-center relative z-10">
-      <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-300 bg-black/60 px-4 py-1.5 rounded-full border border-amber-400/50 mb-3 shadow-lg">
-        <a href={withBase('/')} class="hover:text-white transition-colors">Trang chủ</a>
-        <span>/</span>
-        <span class="text-amber-400 uppercase tracking-wider">Mốc son lịch sử của Đoàn</span>
-      </div>
-
-      <h1 class="font-serif font-black text-3xl sm:text-5xl text-white tracking-tight leading-tight mb-3 drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]">
-        NHỮNG MỐC SON LỊCH SỬ HÀO HÙNG CỦA DÂN TỘC
-      </h1>
-      <p class="text-xs sm:text-base text-amber-100 max-w-2xl mx-auto leading-relaxed drop-shadow font-medium">
-        Hành trình hơn 90 năm rèn luyện, cống hiến và chiến đấu vẻ vang của các thế hệ thanh niên dưới ngọn cờ của Đảng và Bác Hồ muôn vàn kính yêu.
-      </p>
-    </div>
-  </section>
+  <PageHeroBanner
+    breadcrumb="Mốc son lịch sử của Đoàn"
+    badgeText="1931 — Nay"
+    title="NHỮNG MỐC SON LỊCH SỬ HÀO HÙNG CỦA DÂN TỘC"
+    subtitle="Hành trình hơn 90 năm rèn luyện, cống hiến và chiến đấu vẻ vang của các thế hệ thanh niên dưới ngọn cờ của Đảng và Bác Hồ muôn vàn kính yêu."
+    image="/images/thoi-hoa-lua/hero-sukien.jpg"
+  />
 
   <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <!-- Dòng thời gian trực quan có ảnh -->

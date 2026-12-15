@@ -1,9 +1,19 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
+import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 import StorySubmitForm from '@/components/story/StorySubmitForm';
 ---
 
 <RootLayout title="Gửi câu chuyện mới — Đoàn TNCS Hồ Chí Minh Phường Xuân Hương, Đà Lạt">
+  <PageHeroBanner
+    breadcrumb="Gửi câu chuyện"
+    badgeText="Không cần tài khoản"
+    title="CHIA SẺ KÝ ỨC & GƯƠNG SÁNG LÀM THEO LỜI BÁC"
+    subtitle="Tiếp nhận tư liệu từ 37 Tổ dân phố, Trường học, Chi đoàn Giáo viên, Lực lượng Vũ trang, Cơ quan Doanh nghiệp và Nhân dân Phường Xuân Hương."
+    image="/images/thoi-hoa-lua/hero-bg.jpg"
+    compact={true}
+  />
+
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
     <StorySubmitForm client:load />
   </main>

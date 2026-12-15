@@ -2,22 +2,20 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { getAllStories, getFavoriteStoryIds, type Story } from '@/lib/storage';
 import { withBase, formatDate, resolveImageUrl } from '@/lib/utils';
 import { getUnitBadge } from '@/lib/units';
-import { 
-  Search, 
-  Filter, 
-  BookOpen, 
-  ChevronDown, 
-  Check, 
-  BookMarked, 
-  Building2, 
-  GraduationCap, 
-  Users, 
+import {
+  Search,
+  BookOpen,
+  ChevronDown,
+  Check,
+  BookMarked,
+  Building2,
+  GraduationCap,
+  Users,
   Sparkles,
   Compass,
   Heart,
   Flag,
   RotateCcw,
-  Clock,
   Layers,
   Flame,
   Shield,
@@ -56,6 +54,7 @@ const UNIT_OPTIONS = [
 export default function StoryLibraryView() {
   const [keyword, setKeyword] = useState('');
   const [selectedCat, setSelectedCat] = useState('all');
+  const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedUnitType, setSelectedUnitType] = useState<'all' | 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen'>('all');
   const [stories, setStories] = useState<Story[]>([]);
   const [filterFavOnly, setFilterFavOnly] = useState(false);
@@ -95,6 +94,10 @@ export default function StoryLibraryView() {
       if (catParam) {
         setSelectedCat(catParam);
       }
+      const periodParam = urlParams.get('period');
+      if (periodParam) {
+        setSelectedPeriod(periodParam);
+      }
       const qParam = urlParams.get('q');
       if (qParam) {
         setKeyword(qParam);
@@ -116,6 +119,9 @@ export default function StoryLibraryView() {
       if (selectedCat !== 'all' && s.category_id !== selectedCat) {
         return false;
       }
+      if (selectedPeriod !== 'all' && s.period !== selectedPeriod) {
+        return false;
+      }
       if (selectedUnitType !== 'all') {
         const unitBadge = getUnitBadge(s.contributor_unit || s.to_dan_pho);
         if (s.unit_type && s.unit_type === selectedUnitType) {
@@ -133,20 +139,21 @@ export default function StoryLibraryView() {
       }
       return true;
     });
-  }, [stories, keyword, selectedCat, selectedUnitType, filterFavOnly]);
+  }, [stories, keyword, selectedCat, selectedPeriod, selectedUnitType, filterFavOnly]);
 
   const activeCategory = CATEGORY_OPTIONS.find((c) => c.id === selectedCat) || CATEGORY_OPTIONS[0];
   const activeUnit = UNIT_OPTIONS.find((u) => u.id === selectedUnitType) || UNIT_OPTIONS[0];
 
   const resetFilters = () => {
     setSelectedCat('all');
+    setSelectedPeriod('all');
     setSelectedUnitType('all');
     setKeyword('');
     setFilterFavOnly(false);
     setOpenDropdown(null);
   };
 
-  const hasActiveFilter = selectedCat !== 'all' || selectedUnitType !== 'all' || keyword.trim() !== '' || filterFavOnly;
+  const hasActiveFilter = selectedCat !== 'all' || selectedPeriod !== 'all' || selectedUnitType !== 'all' || keyword.trim() !== '' || filterFavOnly;
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
@@ -313,6 +320,17 @@ export default function StoryLibraryView() {
               <span>Chỉ xem bài đã lưu</span>
             </button>
 
+            {selectedPeriod !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedPeriod('all')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 font-semibold transition-colors cursor-pointer"
+              >
+                <span>Thời kỳ: {selectedPeriod}</span>
+                <span>✕</span>
+              </button>
+            )}
+
             {/* Nút đặt lại bộ lọc */}
             {hasActiveFilter && (
               <button
@@ -365,15 +383,15 @@ export default function StoryLibraryView() {
                 key={story.id} 
                 className="bg-white rounded-3xl overflow-hidden border border-stone-200/90 hover:border-stone-300 hover:shadow-xl transition-all duration-300 flex flex-col group hover:-translate-y-1"
               >
-                {/* Ảnh bìa bài viết với Huy hiệu đơn vị sắc nét */}
-                <div className="relative aspect-[16/10] overflow-hidden bg-stone-900">
+                {/* Ảnh bìa bài viết sáng rõ với Huy hiệu đơn vị sắc nét */}
+                <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
                   <img
                     src={resolveImageUrl(story.cover_url)}
                     alt={story.title}
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter brightness-95"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none"></div>
+                  <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
 
                   {/* Huy hiệu đơn vị đóng góp ở góc trên bên trái */}
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">

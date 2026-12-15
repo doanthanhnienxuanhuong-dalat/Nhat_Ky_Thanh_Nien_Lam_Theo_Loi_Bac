@@ -1,0 +1,75 @@
+---
+import { withBase } from '@/lib/utils';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  breadcrumb: string;
+  image: string;
+  imageAlt?: string;
+  imagePosition?: string;
+  badgeText?: string;
+  compact?: boolean;
+}
+
+const {
+  title,
+  subtitle,
+  breadcrumb,
+  image,
+  imageAlt = title,
+  imagePosition = 'object-center',
+  badgeText,
+  compact = false,
+} = Astro.props;
+---
+
+<section
+  class={`relative text-white overflow-hidden border-b-4 border-amber-500 shadow-lg flex items-center ${
+    compact ? 'py-10 sm:py-14 min-h-[260px] sm:min-h-[300px]' : 'py-12 sm:py-18 min-h-[300px] sm:min-h-[360px]'
+  } px-4`}
+>
+  {/* Ảnh nền gốc hiển thị sáng rõ, sắc nét 100% không bị phủ tối toàn khung */}
+  <div class="absolute inset-0 z-0 bg-stone-900">
+    <img
+      src={withBase(image)}
+      alt={imageAlt}
+      class={`w-full h-full object-cover ${imagePosition}`}
+    />
+    {/* Chỉ làm dịu rất nhẹ viền trên/dưới để tạo chiều sâu, giữ nguyên độ sáng & màu sắc của ảnh */}
+    <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15 pointer-events-none"></div>
+  </div>
+
+  {/* Khung kính mờ tinh tế chỉ bọc phần chữ — giúp chữ sắc nét mà ảnh xung quanh vẫn rực rỡ */}
+  <div class="max-w-4xl mx-auto relative z-10 w-full text-center">
+    <div class="inline-block w-full bg-[#1C0B09]/45 backdrop-blur-md border border-amber-300/35 rounded-3xl px-6 py-6 sm:px-10 sm:py-8 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+      {/* Đường viền nhấn vàng kim phía trên */}
+      <div class="w-16 h-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-400 mx-auto mb-4"></div>
+
+      {/* Breadcrumb + Nhãn đơn vị */}
+      <div class="inline-flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs font-bold text-amber-200 bg-black/35 px-4 py-1.5 rounded-full border border-amber-400/40 mb-3.5 shadow-xs">
+        <a href={withBase('/')} class="hover:text-white transition-colors">
+          Trang chủ
+        </a>
+        <span class="text-amber-400/70">/</span>
+        <span class="text-amber-300 uppercase tracking-wider">{breadcrumb}</span>
+        {badgeText && (
+          <>
+            <span class="text-amber-400/50 hidden sm:inline">•</span>
+            <span class="text-white/90 hidden sm:inline">{badgeText}</span>
+          </>
+        )}
+      </div>
+
+      <h1 class="font-serif font-black text-2xl sm:text-4xl lg:text-[42px] text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
+        {title}
+      </h1>
+
+      {subtitle && (
+        <p class="text-xs sm:text-base text-amber-50/95 max-w-2xl mx-auto leading-relaxed mt-3 font-medium drop-shadow">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  </div>
+</section>
