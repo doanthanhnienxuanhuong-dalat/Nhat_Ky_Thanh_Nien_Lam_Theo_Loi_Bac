@@ -3,81 +3,87 @@
  * "NHẬT KÝ THANH NIÊN LÀM THEO LỜI BÁC" — Phường Xuân Hương, Đà Lạt
  * Bao gồm:
  * 1. Khối 37 Tổ Dân Phố (Phường Xuân Hương)
- * 2. Khối Trường học (CĐ, THPT, THCS, Tiểu học, Mầm non trên địa bàn)
- * 3. Khối Người dân & Đơn vị khác
+ * 2. Khối Trường Học (THPT, THCS, Tiểu học, Mầm non)
+ * 3. Khối Chi đoàn Giáo viên (Mầm non, Tiểu học, THCS)
+ * 4. Khối Lực lượng Vũ trang (Công an, Quân sự)
+ * 5. Khối Cơ quan & Doanh nghiệp (Ngân hàng, Y tế, Dịch vụ)
+ * 6. Khối Người dân & Cựu chiến binh
  */
+
+export type UnitType = 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen' | 'other';
 
 export interface ContributorUnitOption {
   id: string;
   name: string;
-  type: 'tdp' | 'school' | 'teacher' | 'armed_forces' | 'agency' | 'citizen' | 'other';
+  type: UnitType;
   groupName: string;
   badge: string;
 }
 
 // 1. DANH SÁCH 37 TỔ DÂN PHỐ PHƯỜNG XUÂN HƯƠNG — ĐÀ LẠT
 export const TDP_UNITS: string[] = [
-  'Tổ dân phố Nguyễn Văn Trỗi',      // 01
-  'Tổ dân phố Hòa Bình',             // 02
-  'Tổ dân phố Ánh Sáng',             // 03
-  'Tổ dân phố Đa Hòa',               // 04
-  'Tổ dân phố Tô Ngọc Vân',          // 05
-  'Tổ dân phố Lý Tự Trọng',          // 06
-  'Tổ dân phố Bùi Thị Xuân',         // 07
-  'Tổ dân phố Mỹ Lộc',               // 08
-  'Tổ dân phố Phan Đình Phùng',      // 09
-  'Tổ dân phố Phạm Ngũ Lão',         // 10
-  'Tổ dân phố Trần Phú',             // 11
-  'Tổ dân phố Xuân An',              // 12
-  'Tổ dân phố Hà Huy Tập',           // 13
-  'Tổ dân phố Tân Bình',             // 14
-  'Tổ dân phố Ba Tháng Tư',          // 15
-  'Tổ dân phố Đặng Thái Thân',       // 16
-  'Tổ dân phố An Bình',              // 17
-  'Tổ dân phố Nguyễn Trung Trực',    // 18
-  'Tổ dân phố Tân Lạc',              // 19
-  'Tổ dân phố Prenn',                // 20
-  'Tổ dân phố Trường Chinh',         // 21
-  'Tổ dân phố Mạc Đĩnh Chi',         // 22
-  'Tổ dân phố Huỳnh Thúc Kháng',     // 23
-  'Tổ dân phố Đồng Tâm',             // 24
-  'Tổ dân phố Nam Thiên',            // 25
-  'Tổ dân phố Ngô Thì Sỹ',           // 26
-  'Tổ dân phố Lê Hồng Phong',        // 27
-  'Tổ dân phố Hoàng Hoa Thám',       // 28
-  'Tổ dân phố Trần Quang Diệu',      // 29
-  'Tổ dân phố Trần Quý Cáp',         // 30
-  'Tổ dân phố Khe Sanh',             // 31
-  'Tổ dân phố Yersin',               // 32
-  'Tổ dân phố Trần Hưng Đạo',        // 33
-  'Tổ dân phố Nguyễn Du',            // 34
-  'Tổ dân phố An Sơn 1',             // 35
-  'Tổ dân phố An Sơn 2',             // 36
-  'Tổ dân phố Phạm Hồng Thái'        // 37
+  'Tổ dân phố Nguyễn Văn Trỗi',
+  'Tổ dân phố Hòa Bình',
+  'Tổ dân phố Ánh Sáng',
+  'Tổ dân phố Đa Hòa',
+  'Tổ dân phố Tô Ngọc Vân',
+  'Tổ dân phố Lý Tự Trọng',
+  'Tổ dân phố Bùi Thị Xuân',
+  'Tổ dân phố Mỹ Lộc',
+  'Tổ dân phố Phan Đình Phùng',
+  'Tổ dân phố Phạm Ngũ Lão',
+  'Tổ dân phố Trần Phú',
+  'Tổ dân phố Xuân An',
+  'Tổ dân phố Hà Huy Tập',
+  'Tổ dân phố Tân Bình',
+  'Tổ dân phố Ba Tháng Tư',
+  'Tổ dân phố Đặng Thái Thân',
+  'Tổ dân phố An Bình',
+  'Tổ dân phố Nguyễn Trung Trực',
+  'Tổ dân phố Tân Lạc',
+  'Tổ dân phố Prenn',
+  'Tổ dân phố Trường Chinh',
+  'Tổ dân phố Mạc Đĩnh Chi',
+  'Tổ dân phố Huỳnh Thúc Kháng',
+  'Tổ dân phố Đồng Tâm',
+  'Tổ dân phố Nam Thiên',
+  'Tổ dân phố Ngô Thì Sỹ',
+  'Tổ dân phố Lê Hồng Phong',
+  'Tổ dân phố Hoàng Hoa Thám',
+  'Tổ dân phố Trần Quang Diệu',
+  'Tổ dân phố Trần Quý Cáp',
+  'Tổ dân phố Khe Sanh',
+  'Tổ dân phố Yersin',
+  'Tổ dân phố Trần Hưng Đạo',
+  'Tổ dân phố Nguyễn Du',
+  'Tổ dân phố An Sơn 1',
+  'Tổ dân phố An Sơn 2',
+  'Tổ dân phố Phạm Hồng Thái'
 ];
 
 // 2. KHỐI TRƯỜNG HỌC TẠI PHƯỜNG XUÂN HƯƠNG — ĐÀ LẠT
 export const SCHOOL_UNITS: string[] = [
   'Trường Cao đẳng Sư phạm Đà Lạt',
-  'Trường THPT Bùi Thị Xuân',
-  'Trường THPT Chuyên Thăng Long',
-  'THPT Trần Phú - Đà Lạt',
-  'THCS&THPT Tây Sơn',
-  'TT Giáo Dục Thường Xuyên Đà Lạt',
-  'Trường THCS Quang Trung',
-  'Trường THCS Phan Chu Trinh',
-  'Trường Tiểu học Đoàn Thị Điểm',
-  'Trường Tiểu học Trưng Vương',
+  'THPT Chuyên Thăng Long',
+  'THPT Trần Phú',
+  'THPT Bùi Thị Xuân',
+  'THCS & THPT Tây Sơn',
+  'THCS Quang Trung',
+  'THCS Nguyễn Du',
+  'THCS Phan Chu Trinh',
   'Trường Tiểu học Lê Qúy Đôn',
-  'Trường Tiểu học Mê Linh',
+  'Trường Tiểu học Đoàn Thị Điểm',
   'Trường Tiểu học Hùng Vương',
-  'Trường Mầm non 1 — Đà Lạt',
-  'Trường Mầm non 2 — Đà Lạt',
-  'Chi đoàn / Liên đội Trường học khác'
+  'Trường Tiểu học Mê Linh',
+  'Trường Tiểu học Trưng Vương',
+  'Trường Mầm non Hoa Hồng',
+  'Trường Mầm non Phượng Tím',
+  'Trường Mầm non Anh Đào',
+  'TT Giáo dục Thường xuyên Đà Lạt'
 ];
 
-// 2a. CHI ĐOÀN GIÁO VIÊN CÁC TRƯỜNG
-export const TEACHER_UNION_UNITS: string[] = [
+// 3. KHỐI CHI ĐOÀN GIÁO VIÊN
+export const TEACHER_UNITS: string[] = [
   'Chi đoàn giáo viên Mầm Non Hoa Hồng',
   'Chi đoàn giáo viên Mầm Non Phượng Tím',
   'Chi đoàn giáo viên Mầm Non Anh Đào',
@@ -89,37 +95,37 @@ export const TEACHER_UNION_UNITS: string[] = [
   'Chi đoàn giáo viên THCS Quang Trung',
   'Chi đoàn giáo viên THCS Nguyễn Du',
   'Chi đoàn giáo viên THCS Phan Chu Trinh',
-  'Chi đoàn giáo viên TH&THCS Xuân Hương'
+  'Chi đoàn giáo viên TH & THCS Xuân Hương'
 ];
 
-// 2b. KHỐI LỰC LƯỢNG VŨ TRANG
-export const ARMED_FORCES_UNITS: string[] = [
+// 4. KHỐI LỰC LƯỢNG VŨ TRANG
+export const MILITARY_UNITS: string[] = [
   'Đoàn Thanh niên Công an',
   'Chi đoàn Quân sự'
 ];
 
-// 2c. KHỐI CƠ QUAN, DOANH NGHIỆP
-export const AGENCY_BUSINESS_UNITS: string[] = [
+// 5. KHỐI CƠ QUAN & DOANH NGHIỆP
+export const BUSINESS_UNITS: string[] = [
   'Chi đoàn Paster',
   'Chi đoàn Trung tâm Y Tế',
-  'Chi đoàn Ngân hàng TMCP Đầu tư và Phát triển Việt Nam',
-  'Chi đoàn Ngân hàng Co-op bank (Hợp tác CN Lâm Đồng)',
-  'Chi đoàn Công ty cổ phần Dịch vụ Đô thị Đà Lạt',
-  'Chi đoàn Trung tâm Y tế khu vực Đà Lạt',
-  'Chi đoàn Công ty cổ phần Sài Gòn - Đà Lạt',
-  'Đoàn Cơ sở BIDV',
+  'Chi đoàn Ngân hàng TMCP Đầu tư & Phát triển Việt Nam (BIDV)',
+  'Đoàn cơ sở BIDV',
   'Đoàn cơ sở Agribank',
   'Đoàn cơ sở Viettinbank',
-  'Đoàn cơ sở VietCombank'
+  'Đoàn cơ sở Vietcombank',
+  'Chi đoàn Ngân hàng Co-op Bank (Hợp tác CN Lâm Đồng)',
+  'Chi đoàn Công ty cổ phần Dịch vụ Đô thị Đà Lạt',
+  'Chi đoàn Trung tâm Y tế khu vực Đà Lạt',
+  'Chi đoàn Công ty cổ phần Sài Gòn - Đà Lạt'
 ];
 
-// 3. KHỐI NGƯỜI DÂN & TỔ CHỨC KHÁC
+// 6. KHỐI NGƯỜI DÂN & NHÂN CHỨNG LỊCH SỬ
 export const CITIZEN_UNITS: string[] = [
-  'Người dân Phường Xuân Hương',
   'Hội Cựu chiến binh Phường Xuân Hương',
-  'Nhân chứng lịch sử / Cựu thanh niên xung phong',
-  'Cán bộ lão thành / Hưu trí',
-  'Đoàn viên thanh niên tự do',
+  'CLB Cựu Cán bộ Đoàn — Thanh niên xung phong',
+  'Hội Cựu Giáo chức & Trí thức P. Xuân Hương',
+  'Nhân dân & Gia đình có công cách mạng',
+  'Đoàn viên thanh niên & Sinh viên tự do',
   'Cá nhân / Đơn vị hảo tâm khác'
 ];
 
@@ -129,46 +135,53 @@ export const ALL_UNIT_GROUPS = [
     type: 'tdp' as const,
     label: 'Khối 37 Tổ Dân Phố',
     badge: 'Tổ Dân Phố',
+    icon: 'Building2',
     items: TDP_UNITS
   },
   {
     type: 'school' as const,
     label: 'Khối Trường Học',
     badge: 'Trường Học',
+    icon: 'GraduationCap',
     items: SCHOOL_UNITS
   },
   {
     type: 'teacher' as const,
-    label: 'Chi Đoàn Giáo Viên',
-    badge: 'Giáo Viên',
-    items: TEACHER_UNION_UNITS
+    label: 'Khối Chi đoàn Giáo viên',
+    badge: 'Giáo viên',
+    icon: 'BookOpen',
+    items: TEACHER_UNITS
   },
   {
-    type: 'armed_forces' as const,
-    label: 'Khối Lực Lượng Vũ Trang',
-    badge: 'Vũ Trang',
-    items: ARMED_FORCES_UNITS
+    type: 'military' as const,
+    label: 'Khối Lực lượng Vũ trang',
+    badge: 'Lực lượng Vũ trang',
+    icon: 'Shield',
+    items: MILITARY_UNITS
   },
   {
-    type: 'agency' as const,
-    label: 'Khối Cơ Quan, Doanh Nghiệp',
-    badge: 'Doanh Nghiệp',
-    items: AGENCY_BUSINESS_UNITS
+    type: 'business' as const,
+    label: 'Khối Cơ quan & Doanh nghiệp',
+    badge: 'Doanh nghiệp',
+    icon: 'Briefcase',
+    items: BUSINESS_UNITS
   },
   {
     type: 'citizen' as const,
-    label: 'Người Dân & Nhân Chứng',
-    badge: 'Người Dân',
+    label: 'Người Dân & Nhân Chứng Lịch Sử',
+    badge: 'Nhân Chứng',
+    icon: 'Users',
     items: CITIZEN_UNITS
   }
 ];
 
-export function getUnitBadge(unitName?: string): { text: string; colorClass: string; type: string } {
+export function getUnitBadge(unitName?: string): { text: string; colorClass: string; type: string; icon: string } {
   if (!unitName || unitName.trim() === '' || unitName === 'Đơn vị' || unitName.toLowerCase() === 'khác') {
     return {
       text: 'Ký Ức Lịch Sử',
       colorClass: 'bg-gradient-to-r from-red-900/90 to-amber-900/90 text-amber-200 border-amber-500/40 shadow-xs',
-      type: 'history'
+      type: 'history',
+      icon: 'BookOpen'
     };
   }
 
@@ -178,62 +191,108 @@ export function getUnitBadge(unitName?: string): { text: string; colorClass: str
     return {
       text: shortName.length > 25 ? 'Tổ Dân Phố' : shortName,
       colorClass: 'bg-red-50 text-red-900 border-red-200/90 font-bold',
-      type: 'tdp'
+      type: 'tdp',
+      icon: 'Building2'
     };
   }
 
-  // 2. Chi đoàn giáo viên
-  if (TEACHER_UNION_UNITS.some(t => unitName.includes(t)) || unitName.includes('Chi đoàn giáo viên')) {
-    const shortName = unitName.replace('Chi đoàn giáo viên ', '');
+  // 2. Khối Chi đoàn Giáo viên (kiểm tra trước Trường học vì tên có chứa TH/THCS)
+  if (
+    TEACHER_UNITS.includes(unitName) ||
+    unitName.includes('Chi đoàn giáo viên') ||
+    unitName.includes('Liên Chi đoàn giáo viên')
+  ) {
+    const shortName = unitName
+      .replace('Chi đoàn giáo viên ', '')
+      .replace('Liên Chi đoàn giáo viên ', 'Liên CĐ ');
     return {
-      text: shortName.length > 25 ? 'Giáo Viên' : shortName,
+      text: shortName.length > 25 ? 'Chi đoàn Giáo viên' : shortName,
       colorClass: 'bg-purple-50 text-purple-900 border-purple-200/90 font-bold',
-      type: 'teacher'
+      type: 'teacher',
+      icon: 'BookOpen'
     };
   }
 
   // 3. Khối Trường học
-  if (SCHOOL_UNITS.some(s => unitName.includes(s)) || unitName.includes('Trường') || unitName.includes('Liên đội') || unitName.includes('CĐ Sư phạm') || unitName.includes('THPT') || unitName.includes('THCS') || unitName.includes('TT Giáo Dục')) {
+  if (
+    SCHOOL_UNITS.includes(unitName) ||
+    unitName.includes('Trường') ||
+    unitName.includes('Liên đội') ||
+    unitName.includes('THPT') ||
+    unitName.includes('THCS') ||
+    unitName.includes('TT Giáo dục')
+  ) {
     const shortName = unitName.replace('Trường ', '').replace(' — Đà Lạt', '');
     return {
-      text: shortName.length > 25 ? 'Khối Trường Học' : shortName,
+      text: shortName.length > 25 ? 'Trường Học' : shortName,
       colorClass: 'bg-blue-50 text-blue-900 border-blue-200/90 font-bold',
-      type: 'school'
+      type: 'school',
+      icon: 'GraduationCap'
     };
   }
 
-  // 4. Khối Lực lượng vũ trang
-  if (ARMED_FORCES_UNITS.some(a => unitName.includes(a)) || unitName.includes('Công an') || unitName.includes('Quân sự')) {
+  // 4. Khối Lực lượng Vũ trang
+  if (
+    MILITARY_UNITS.includes(unitName) ||
+    unitName.includes('Công an') ||
+    unitName.includes('Quân sự')
+  ) {
     return {
-      text: unitName.length > 25 ? 'Vũ Trang' : unitName,
+      text: unitName.length > 25 ? 'Lực lượng Vũ trang' : unitName,
       colorClass: 'bg-orange-50 text-orange-900 border-orange-200/90 font-bold',
-      type: 'armed_forces'
+      type: 'military',
+      icon: 'Shield'
     };
   }
 
-  // 5. Khối Cơ quan, doanh nghiệp
-  if (AGENCY_BUSINESS_UNITS.some(a => unitName.includes(a)) || unitName.includes('Chi đoàn') || unitName.includes('Đoàn Cơ sở') || unitName.includes('Ngân hàng') || unitName.includes('Công ty')) {
-    const shortName = unitName.replace('Chi đoàn ', '').replace('Đoàn Cơ sở ', '').replace('Trung tâm ', '');
+  // 5. Khối Cơ quan & Doanh nghiệp (Ngân hàng, Y tế, Dịch vụ)
+  if (
+    BUSINESS_UNITS.includes(unitName) ||
+    unitName.includes('Ngân hàng') ||
+    unitName.includes('BIDV') ||
+    unitName.includes('Agribank') ||
+    unitName.includes('Viettinbank') ||
+    unitName.includes('Vietcombank') ||
+    unitName.includes('Co-op') ||
+    unitName.includes('Y Tế') ||
+    unitName.includes('Y tế') ||
+    unitName.includes('Dịch vụ') ||
+    unitName.includes('Paster') ||
+    unitName.includes('Sài Gòn')
+  ) {
+    const shortName = unitName.replace('Chi đoàn ', '').replace('Đoàn cơ sở ', '');
     return {
-      text: shortName.length > 25 ? 'Doanh Nghiệp' : shortName,
+      text: shortName.length > 25 ? 'Doanh nghiệp' : shortName,
       colorClass: 'bg-indigo-50 text-indigo-900 border-indigo-200/90 font-bold',
-      type: 'agency'
+      type: 'business',
+      icon: 'Briefcase'
     };
   }
 
   // 6. Khối Người dân & Cựu chiến binh
-  if (unitName.includes('Cựu chiến binh') || unitName.includes('Nhân chứng') || unitName.includes('Người dân') || unitName.includes('Cán bộ lão thành')) {
+  if (
+    CITIZEN_UNITS.includes(unitName) ||
+    unitName.includes('Cựu chiến binh') ||
+    unitName.includes('Nhân chứng') ||
+    unitName.includes('Người dân') ||
+    unitName.includes('Nhân dân') ||
+    unitName.includes('Hội') ||
+    unitName.includes('CLB') ||
+    unitName.includes('Gia đình')
+  ) {
     return {
       text: unitName.length > 25 ? 'Nhân Chứng Lịch Sử' : unitName,
       colorClass: 'bg-emerald-50 text-emerald-900 border-emerald-200/90 font-bold',
-      type: 'citizen'
+      type: 'citizen',
+      icon: 'Users'
     };
   }
 
-  // 7. Các đơn vị khác
+  // Default
   return {
     text: unitName.length > 24 ? unitName.substring(0, 22) + '...' : unitName,
     colorClass: 'bg-amber-50 text-amber-900 border-amber-300/80 font-bold',
-    type: 'custom'
+    type: 'custom',
+    icon: 'Zap'
   };
 }

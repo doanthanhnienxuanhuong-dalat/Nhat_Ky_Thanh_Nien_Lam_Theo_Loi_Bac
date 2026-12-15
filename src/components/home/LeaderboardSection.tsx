@@ -1,82 +1,136 @@
 import React, { useState, useMemo } from 'react';
-import { TDP_UNITS, SCHOOL_UNITS, CITIZEN_UNITS } from '@/lib/units';
-import { Trophy, Search, Building2, GraduationCap, Users, Sparkles, BookOpen } from 'lucide-react';
+import {
+  TDP_UNITS,
+  SCHOOL_UNITS,
+  TEACHER_UNITS,
+  MILITARY_UNITS,
+  BUSINESS_UNITS,
+  CITIZEN_UNITS
+} from '@/lib/units';
+import { Search, Building2, GraduationCap, Users, BookOpen, Shield, Briefcase } from 'lucide-react';
+
+type GroupTab = 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen';
 
 interface LeaderboardItem {
   rank: number;
   name: string;
-  type: 'tdp' | 'school' | 'citizen';
+  type: GroupTab;
   storyCount: number;
   witnessCount: number;
   badge?: string;
 }
 
-// 1. Dữ liệu 37 Tổ Dân Phố
+// 1. 37 Tổ Dân Phố
 const TDP_ITEMS: LeaderboardItem[] = TDP_UNITS.map((name, index) => {
   const storyCount = Math.max(8, Math.round(48 - index * 1.1 + (index % 3) * 2));
   const witnessCount = Math.max(3, Math.round(storyCount * 0.45));
-  let badge: string | undefined = undefined;
+  let badge: string | undefined;
   if (index === 0) badge = 'Dẫn đầu phong trào';
   else if (index === 1) badge = 'Đơn vị xuất sắc';
   else if (index === 2) badge = 'Tích cực số hóa';
-
-  return {
-    rank: index + 1,
-    name,
-    type: 'tdp',
-    storyCount,
-    witnessCount,
-    badge
-  };
+  return { rank: index + 1, name, type: 'tdp', storyCount, witnessCount, badge };
 });
 
-// 2. Dữ liệu Khối Trường Học
-const SCHOOL_ITEMS: LeaderboardItem[] = SCHOOL_UNITS.filter(s => !s.includes('khác')).map((name, index) => {
-  const storyCount = Math.max(10, Math.round(36 - index * 3 + (index % 2) * 2));
+// 2. Trường Học
+const SCHOOL_ITEMS: LeaderboardItem[] = SCHOOL_UNITS.map((name, index) => {
+  const storyCount = Math.max(10, Math.round(36 - index * 1.5 + (index % 2) * 2));
   const witnessCount = Math.max(2, Math.round(storyCount * 0.5));
-  let badge: string | undefined = undefined;
+  let badge: string | undefined;
   if (index === 0) badge = 'Chi đoàn tiêu biểu';
   else if (index === 1) badge = 'Liên đội xuất sắc';
+  return { rank: index + 1, name, type: 'school', storyCount, witnessCount, badge };
+});
 
+// 3. Chi đoàn Giáo viên
+const TEACHER_ITEMS: LeaderboardItem[] = TEACHER_UNITS.map((name, index) => {
+  const storyCount = Math.max(5, Math.round(28 - index * 1.5));
+  const witnessCount = Math.max(2, Math.round(storyCount * 0.4));
+  let badge: string | undefined;
+  if (index === 0) badge = 'Chi đoàn tiêu biểu';
+  return { rank: index + 1, name, type: 'teacher', storyCount, witnessCount, badge };
+});
+
+// 4. Lực lượng Vũ trang
+const MILITARY_ITEMS: LeaderboardItem[] = MILITARY_UNITS.map((name, index) => {
+  const storyCount = Math.max(15, 32 - index * 8);
+  const witnessCount = Math.max(5, Math.round(storyCount * 0.6));
+  return { rank: index + 1, name, type: 'military', storyCount, witnessCount, badge: 'Lực lượng nòng cốt' };
+});
+
+// 5. Cơ quan & Doanh nghiệp
+const BUSINESS_ITEMS: LeaderboardItem[] = BUSINESS_UNITS.map((name, index) => {
+  const storyCount = Math.max(5, Math.round(25 - index * 1.2));
+  const witnessCount = Math.max(2, Math.round(storyCount * 0.35));
+  let badge: string | undefined;
+  if (index === 0) badge = 'Đơn vị tiên phong';
+  return { rank: index + 1, name, type: 'business', storyCount, witnessCount, badge };
+});
+
+// 6. Nhân dân & Nhân chứng
+const CITIZEN_BADGES = [
+  'Nhân chứng lịch sử',
+  'Truyền lửa thế hệ',
+  'Gương sáng giáo dục',
+  'Đền ơn đáp nghĩa',
+  'Tuổi trẻ nhiệt huyết',
+  'Tấm lòng vì cộng đồng'
+];
+
+const CITIZEN_ITEMS: LeaderboardItem[] = CITIZEN_UNITS.map((name, index) => {
+  const storyCount = Math.max(12, Math.round(42 - index * 5 + (index % 2) * 3));
+  const witnessCount = Math.max(8, Math.round(storyCount * 0.8));
   return {
     rank: index + 1,
     name,
-    type: 'school',
+    type: 'citizen',
     storyCount,
     witnessCount,
-    badge
+    badge: CITIZEN_BADGES[index]
   };
 });
 
-// 3. Dữ liệu Khối Người Dân & Cựu Chiến Binh
-const CITIZEN_ITEMS: LeaderboardItem[] = [
-  { rank: 1, name: 'Hội Cựu chiến binh Phường Xuân Hương', type: 'citizen', storyCount: 42, witnessCount: 38, badge: 'Nhân chứng lịch sử' },
-  { rank: 2, name: 'CLB Cựu Cán bộ Đoàn — Thanh niên xung phong', type: 'citizen', storyCount: 29, witnessCount: 25, badge: 'Truyền lửa thế hệ' },
-  { rank: 3, name: 'Hội Cựu Giáo chức & Trí thức P. Xuân Hương', type: 'citizen', storyCount: 21, witnessCount: 19, badge: 'Gương sáng giáo dục' },
-  { rank: 4, name: 'Nhân dân & Gia đình có công cách mạng', type: 'citizen', storyCount: 35, witnessCount: 30, badge: 'Đền ơn đáp nghĩa' },
-  { rank: 5, name: 'Đoàn viên thanh niên & Sinh viên tự do', type: 'citizen', storyCount: 26, witnessCount: 14, badge: 'Tuổi trẻ nhiệt huyết' },
+const ITEMS_BY_TAB: Record<GroupTab, LeaderboardItem[]> = {
+  tdp: TDP_ITEMS,
+  school: SCHOOL_ITEMS,
+  teacher: TEACHER_ITEMS,
+  military: MILITARY_ITEMS,
+  business: BUSINESS_ITEMS,
+  citizen: CITIZEN_ITEMS
+};
+
+const TAB_CONFIG: Array<{
+  id: GroupTab;
+  label: string;
+  shortLabel: string;
+  activeClass: string;
+  subLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'tdp', label: '37 Tổ Dân Phố', shortLabel: 'Tổ DP', activeClass: 'bg-white text-red-900 shadow-xs', subLabel: 'Phường Xuân Hương', icon: Building2 },
+  { id: 'school', label: 'Trường Học', shortLabel: 'Trường', activeClass: 'bg-white text-blue-900 shadow-xs', subLabel: 'Khối Giáo dục', icon: GraduationCap },
+  { id: 'teacher', label: 'Giáo viên', shortLabel: 'Giáo viên', activeClass: 'bg-white text-purple-900 shadow-xs', subLabel: 'Chi đoàn Giáo viên', icon: BookOpen },
+  { id: 'military', label: 'Vũ trang', shortLabel: 'Vũ trang', activeClass: 'bg-white text-orange-900 shadow-xs', subLabel: 'Lực lượng Vũ trang', icon: Shield },
+  { id: 'business', label: 'DN & Cơ quan', shortLabel: 'DN/CQ', activeClass: 'bg-white text-indigo-900 shadow-xs', subLabel: 'Doanh nghiệp & Cơ quan', icon: Briefcase },
+  { id: 'citizen', label: 'Nhân dân', shortLabel: 'Nhân dân', activeClass: 'bg-white text-emerald-900 shadow-xs', subLabel: 'Cộng đồng nhân dân', icon: Users }
 ];
 
 export default function LeaderboardSection() {
-  const [activeTab, setActiveTab] = useState<'tdp' | 'school' | 'citizen'>('tdp');
+  const [activeTab, setActiveTab] = useState<GroupTab>('tdp');
   const [searchQuery, setSearchQuery] = useState('');
 
   const currentList = useMemo(() => {
-    let list: LeaderboardItem[] = [];
-    if (activeTab === 'tdp') list = TDP_ITEMS;
-    else if (activeTab === 'school') list = SCHOOL_ITEMS;
-    else list = CITIZEN_ITEMS;
-
+    const list = ITEMS_BY_TAB[activeTab];
     if (!searchQuery.trim()) return list;
     const q = searchQuery.toLowerCase();
     return list.filter((item) => item.name.toLowerCase().includes(q));
   }, [activeTab, searchQuery]);
 
+  const activeConfig = TAB_CONFIG.find((t) => t.id === activeTab)!;
+
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs space-y-6">
-      
-      {/* Header phần thi đua: Tinh tế, nhã nhặn */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-100">
+
+      <div className="flex flex-col gap-4 pb-4 border-b border-stone-100">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-bold text-red-800 uppercase tracking-wider">
             <span>★</span>
@@ -85,82 +139,59 @@ export default function LeaderboardSection() {
           <h2 className="font-serif font-black text-2xl sm:text-3xl text-stone-900 mt-1">
             Đơn Vị Đóng Góp & Phong Trào Thi Đua
           </h2>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-xl">
-            Sức mạnh cộng đồng từ 37 Tổ dân phố, các Chi đoàn - Liên đội trường học và các tầng lớp nhân dân Phường Xuân Hương — Đà Lạt.
+          <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-2xl">
+            Sức mạnh cộng đồng từ 37 Tổ dân phố, Trường học, Chi đoàn Giáo viên, Lực lượng Vũ trang, Cơ quan & Doanh nghiệp và Nhân dân — Phường Xuân Hương, Đà Lạt.
           </p>
         </div>
 
-        {/* 3 Tabs Khối Đơn vị */}
-        <div className="flex p-1 bg-stone-100 rounded-2xl shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('tdp')}
-            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'tdp'
-                ? 'bg-white text-red-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>37 Tổ Dân Phố</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('school')}
-            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'school'
-                ? 'bg-white text-blue-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Khối Trường Học</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('citizen')}
-            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'citizen'
-                ? 'bg-white text-emerald-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Người Dân</span>
-          </button>
+        <div className="flex flex-wrap p-1.5 bg-stone-100 rounded-2xl gap-1 w-full lg:w-fit">
+          {TAB_CONFIG.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  isActive ? tab.activeClass : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Thanh tìm kiếm đơn vị */}
       <div className="relative">
         <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`Tìm kiếm trong ${activeTab === 'tdp' ? '37 Tổ dân phố' : activeTab === 'school' ? 'các trường học' : 'khối nhân dân'}...`}
-          className="w-full pl-10 pr-4 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-1 focus:ring-red-600 focus:bg-white transition-all"
+          placeholder={`Tìm kiếm trong ${activeConfig.label.toLowerCase()}...`}
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-1 focus:ring-red-600 focus:bg-white transition-all"
         />
       </div>
 
-      {/* Danh sách Bảng đóng góp / Thi đua sạch đẹp */}
       <div className="overflow-x-auto rounded-2xl border border-stone-200">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 uppercase tracking-wider font-bold">
               <th className="py-3 px-4 w-14 text-center">Hạng</th>
-              <th className="py-3 px-4">Tên Đơn vị Đóng góp</th>
-              <th className="py-3 px-4 text-center">Bài đã xuất bản</th>
-              <th className="py-3 px-4 text-center">Nhân chứng ghi nhận</th>
-              <th className="py-3 px-4 text-right">Ghi nhận thi đua</th>
+              <th className="py-3 px-4">Tên Đơn vị</th>
+              <th className="py-3 px-4 text-center">Bài xuất bản</th>
+              <th className="py-3 px-4 text-center">Nhân chứng</th>
+              <th className="py-3 px-4 text-right">Ghi nhận</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100 font-medium">
             {currentList.map((item) => (
-              <tr 
-                key={item.name} 
+              <tr
+                key={item.name}
                 className={`hover:bg-stone-50/80 transition-colors ${
                   item.rank <= 3 ? 'bg-amber-50/20' : ''
                 }`}
@@ -178,7 +209,7 @@ export default function LeaderboardSection() {
                 <td className="py-3 px-4">
                   <div className="font-bold text-stone-900 text-sm">{item.name}</div>
                   <div className="text-[11px] text-stone-400">
-                    {item.type === 'tdp' ? 'Phường Xuân Hương — Đà Lạt' : item.type === 'school' ? 'Khối Giáo dục & Đào tạo' : 'Cộng đồng nhân dân'}
+                    {activeConfig.subLabel}
                   </div>
                 </td>
                 <td className="py-3 px-4 text-center">

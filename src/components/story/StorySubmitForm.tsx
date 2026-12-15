@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { submitNewStory, type Story } from '@/lib/storage';
-import { TDP_UNITS, SCHOOL_UNITS, TEACHER_UNION_UNITS, ARMED_FORCES_UNITS, AGENCY_BUSINESS_UNITS, CITIZEN_UNITS, getUnitBadge } from '@/lib/units';
+import {
+  TDP_UNITS,
+  SCHOOL_UNITS,
+  TEACHER_UNITS,
+  MILITARY_UNITS,
+  BUSINESS_UNITS,
+  CITIZEN_UNITS,
+  getUnitBadge,
+  type UnitType
+} from '@/lib/units';
 import { saveStoryToSupabase } from '@/lib/supabase';
 import { withBase, resolveImageUrl } from '@/lib/utils';
 import ImageUploadBox from '@/components/story/ImageUploadBox';
@@ -22,7 +31,9 @@ import {
   Clock,
   FileText,
   Calendar,
-  ChevronDown
+  ChevronDown,
+  Shield,
+  Briefcase
 } from 'lucide-react';
 
 export default function StorySubmitForm() {
@@ -34,8 +45,8 @@ export default function StorySubmitForm() {
   const [contributorPhone, setContributorPhone] = useState('');
   const [contributorRole, setContributorRole] = useState('Đoàn viên thanh niên');
   
-  // Khối đơn vị: 'tdp' (37 Tổ DP) | 'school' (Trường học) | 'citizen' (Người dân & Khác)
-  const [unitGroup, setUnitGroup] = useState<'tdp' | 'school' | 'citizen'>('tdp');
+  // Khối đơn vị: 6 khối đóng góp
+  const [unitGroup, setUnitGroup] = useState<Exclude<UnitType, 'other'>>('tdp');
   const [selectedUnit, setSelectedUnit] = useState<string>(TDP_UNITS[0]);
   const [customUnit, setCustomUnit] = useState('');
 
@@ -61,15 +72,20 @@ export default function StorySubmitForm() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [createdStory, setCreatedStory] = useState<Story | null>(null);
 
+  const getUnitsForGroup = () => {
+    switch (unitGroup) {
+      case 'tdp': return TDP_UNITS;
+      case 'school': return SCHOOL_UNITS;
+      case 'teacher': return TEACHER_UNITS;
+      case 'military': return MILITARY_UNITS;
+      case 'business': return BUSINESS_UNITS;
+      case 'citizen': return CITIZEN_UNITS;
+    }
+  };
+
   // Cập nhật đơn vị mặc định khi đổi nhóm
   useEffect(() => {
-    if (unitGroup === 'tdp') {
-      setSelectedUnit(TDP_UNITS[0]);
-    } else if (unitGroup === 'school') {
-      setSelectedUnit(SCHOOL_UNITS[0]);
-    } else {
-      setSelectedUnit(CITIZEN_UNITS[0]);
-    }
+    setSelectedUnit(getUnitsForGroup()[0]);
   }, [unitGroup]);
 
   // Tính số lượng từ và thời gian đọc ước tính
@@ -83,10 +99,7 @@ export default function StorySubmitForm() {
   };
 
   const getFinalUnitName = () => {
-    if (unitGroup === 'citizen' && selectedUnit === 'Cá nhân / Đơn vị hảo tâm khác' && customUnit.trim()) {
-      return customUnit.trim();
-    }
-    if (unitGroup === 'school' && selectedUnit === 'Chi đoàn / Liên đội Trường học khác' && customUnit.trim()) {
+    if (selectedUnit.toLowerCase().includes('khác') && customUnit.trim()) {
       return customUnit.trim();
     }
     return selectedUnit;
@@ -279,8 +292,8 @@ export default function StorySubmitForm() {
                     <span className="px-3 py-1 rounded-full bg-red-700/90 text-amber-100 text-[11px] font-bold backdrop-blur-xs">
                       {categoryMap[category] || 'Học tập & Làm theo lời Bác'}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border backdrop-blur-xs ${unitBadge.bg} ${unitBadge.color} ${unitBadge.border}`}>
-                      {unitBadge.label}
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border backdrop-blur-xs ${unitBadge.colorClass}`}>
+                      {unitBadge.text}
                     </span>
                   </div>
                   <h1 className="font-serif font-black text-xl sm:text-2xl lg:text-3xl text-white leading-tight drop-shadow">
@@ -399,7 +412,7 @@ export default function StorySubmitForm() {
                   Thông tin Người gửi & Đơn vị Đóng góp
                 </h2>
                 <p className="text-[11px] sm:text-xs text-stone-500">
-                  Hỗ trợ 37 Tổ dân phố, các Trường học trên địa bàn và Người dân đóng góp
+                  Hỗ trợ 37 Tổ dân phố, Trường học, Chi đoàn Giáo viên, Lực lượng Vũ trang, Doanh nghiệp và Người dân
                 </p>
               </div>
             </div>
@@ -471,112 +484,87 @@ export default function StorySubmitForm() {
                 </div>
               </div>
 
-              {/* CHỌN KHỐI ĐƠN VỊ ĐÓNG GÓP: 3 Tabs trực quan */}
-              <div className="sm:col-span-2 pt-2 border-t border-stone-100">
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2.5">
-                  Đơn vị đóng góp bài viết <span className="text-red-600">*</span>
+              {/* CHỌN KHỐI ĐƠN VỊ ĐÓNG GÓP: 6 Khối trực quan */}
+              <div className="sm:col-span-2 pt-3 border-t border-stone-100 space-y-3">
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5 inline mr-1.5 text-amber-600" />
+                  Khối Đơn vị Đóng góp <span className="text-red-600">*</span>
                 </label>
 
-                {/* 3 Tabs phân loại */}
-                <div className="grid grid-cols-3 gap-2 p-1 bg-stone-100 rounded-2xl mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setUnitGroup('tdp')}
-                    className={`py-2 px-2 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      unitGroup === 'tdp'
-                        ? 'bg-white text-red-900 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    <Building2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">37 Tổ Dân Phố</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setUnitGroup('school')}
-                    className={`py-2 px-2 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      unitGroup === 'school'
-                        ? 'bg-white text-blue-900 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Khối Trường Học</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setUnitGroup('citizen')}
-                    className={`py-2 px-2 sm:px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      unitGroup === 'citizen'
-                        ? 'bg-white text-emerald-900 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Người Dân & Khác</span>
-                  </button>
+                {/* Lựa chọn 6 Khối */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {[
+                    { id: 'tdp', label: '37 Tổ DP', icon: Building2, color: 'text-red-700' },
+                    { id: 'school', label: 'Trường Học', icon: GraduationCap, color: 'text-blue-700' },
+                    { id: 'teacher', label: 'Giáo viên', icon: BookOpen, color: 'text-purple-700' },
+                    { id: 'military', label: 'Vũ trang', icon: Shield, color: 'text-orange-700' },
+                    { id: 'business', label: 'DN/Cơ quan', icon: Briefcase, color: 'text-indigo-700' },
+                    { id: 'citizen', label: 'Nhân dân', icon: Users, color: 'text-emerald-700' }
+                  ].map((group) => {
+                    const Icon = group.icon;
+                    const isSelected = unitGroup === group.id;
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        onClick={() => setUnitGroup(group.id as Exclude<UnitType, 'other'>)}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 transition-all text-xs font-bold cursor-pointer ${
+                          isSelected
+                            ? 'bg-white border-red-600 text-stone-900 shadow-xs'
+                            : 'bg-stone-50 border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-white'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 shrink-0 ${group.color}`} />
+                        <span className="truncate">{group.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Danh sách Dropdown tùy biến có icon chevron */}
-                <div className="relative">
-                  <select
-                    value={selectedUnit}
-                    onChange={(e) => setSelectedUnit(e.target.value)}
-                    className="w-full appearance-none pl-4 pr-10 py-3 rounded-2xl border border-stone-200 bg-stone-50/80 hover:bg-stone-50 focus:bg-white text-stone-900 text-xs sm:text-sm font-semibold focus:border-red-600 focus:ring-2 focus:ring-red-100 outline-none transition-all cursor-pointer shadow-2xs"
-                  >
-                    {unitGroup === 'tdp' && (
-                      <>
-                        <optgroup label="Danh sách 37 Tổ Dân Phố Phường Xuân Hương">
-                          {TDP_UNITS.map((u, idx) => (
-                            <option key={u} value={u}>
-                              TDP {(idx + 1).toString().padStart(2, '0')}: {u}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </>
-                    )}
-
-                    {unitGroup === 'school' && (
-                      <>
-                        <optgroup label="Khối Trường Học trên địa bàn Phường Xuân Hương">
-                          {SCHOOL_UNITS.map((u) => (
-                            <option key={u} value={u}>
-                              {u}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </>
-                    )}
-
-                    {unitGroup === 'citizen' && (
-                      <>
-                        <optgroup label="Người Dân & Nhân chứng lịch sử">
-                          {CITIZEN_UNITS.map((u) => (
-                            <option key={u} value={u}>
-                              {u}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </>
-                    )}
-                  </select>
-                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400">
-                    <ChevronDown className="w-4 h-4" />
+                <div>
+                  <label className="block text-[11px] font-bold text-stone-600 mb-1.5 uppercase tracking-wider">
+                    Chọn{' '}
+                    {unitGroup === 'tdp'
+                      ? '37 Tổ Dân Phố'
+                      : unitGroup === 'school'
+                      ? 'Trường Học'
+                      : unitGroup === 'teacher'
+                      ? 'Chi đoàn Giáo viên'
+                      : unitGroup === 'military'
+                      ? 'Đơn vị Vũ trang'
+                      : unitGroup === 'business'
+                      ? 'Doanh nghiệp / Cơ quan'
+                      : 'Người dân & Nhân chứng'}
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={selectedUnit}
+                      onChange={(e) => setSelectedUnit(e.target.value)}
+                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-2xl border border-stone-200 bg-stone-50/80 hover:bg-stone-50 focus:bg-white text-stone-900 text-xs sm:text-sm font-semibold focus:border-red-600 focus:ring-2 focus:ring-red-100 outline-none transition-all cursor-pointer shadow-2xs"
+                    >
+                      {getUnitsForGroup().map((u, idx) => (
+                        <option key={u} value={u}>
+                          {unitGroup === 'tdp' ? `TDP ${(idx + 1).toString().padStart(2, '0')}: ${u}` : u}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400">
+                      <ChevronDown className="w-4 h-4" />
+                    </div>
                   </div>
                 </div>
 
                 {/* Trường nhập tự do nếu chọn mục "Khác" */}
-                {(selectedUnit.includes('Khác') || selectedUnit.includes('khác')) && (
+                {selectedUnit.toLowerCase().includes('khác') && (
                   <div className="mt-2.5">
                     <input
                       type="text"
                       required
-                      placeholder="Vui lòng nhập tên cụ thể của trường hoặc đơn vị của bạn..."
+                      placeholder="Vui lòng nhập tên cụ thể của đơn vị hoặc cá nhân đóng góp..."
                       value={customUnit}
                       onChange={(e) => setCustomUnit(e.target.value)}
-                      className="w-full px-4 py-2 rounded-xl border border-amber-300 bg-amber-50/50 text-stone-900 text-xs sm:text-sm focus:border-red-600 outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50/50 text-stone-900 text-xs sm:text-sm focus:border-red-600 outline-none"
                     />
                   </div>
                 )}

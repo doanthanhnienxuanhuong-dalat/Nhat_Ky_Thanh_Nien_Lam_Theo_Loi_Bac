@@ -21,7 +21,7 @@ export interface Story {
   contributor_name: string;
   contributor_phone?: string;
   contributor_role?: string;
-  unit_type?: 'tdp' | 'school' | 'citizen' | 'other';
+  unit_type?: 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen' | 'other';
   contributor_unit?: string;
   to_dan_pho?: string;
   summary: string;

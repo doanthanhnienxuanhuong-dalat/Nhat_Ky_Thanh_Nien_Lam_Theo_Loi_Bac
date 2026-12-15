@@ -19,7 +19,9 @@ import {
   RotateCcw,
   Clock,
   Layers,
-  Flame
+  Flame,
+  Shield,
+  Briefcase
 } from 'lucide-react';
 
 function removeTones(str: string): string {
@@ -45,13 +47,16 @@ const UNIT_OPTIONS = [
   { id: 'all', label: 'Tất cả các khối đơn vị', icon: Sparkles },
   { id: 'tdp', label: 'Khối 37 Tổ Dân Phố', icon: Building2 },
   { id: 'school', label: 'Khối Trường Học tại P. Xuân Hương', icon: GraduationCap },
+  { id: 'teacher', label: 'Khối Chi đoàn Giáo viên', icon: BookOpen },
+  { id: 'military', label: 'Khối Lực lượng Vũ trang', icon: Shield },
+  { id: 'business', label: 'Khối Cơ quan & Doanh nghiệp', icon: Briefcase },
   { id: 'citizen', label: 'Khối Người Dân & Nhân Chứng', icon: Users }
 ];
 
 export default function StoryLibraryView() {
   const [keyword, setKeyword] = useState('');
   const [selectedCat, setSelectedCat] = useState('all');
-  const [selectedUnitType, setSelectedUnitType] = useState<'all' | 'tdp' | 'school' | 'citizen'>('all');
+  const [selectedUnitType, setSelectedUnitType] = useState<'all' | 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen'>('all');
   const [stories, setStories] = useState<Story[]>([]);
   const [filterFavOnly, setFilterFavOnly] = useState(false);
 
@@ -112,14 +117,10 @@ export default function StoryLibraryView() {
         return false;
       }
       if (selectedUnitType !== 'all') {
-        const unitName = (s.contributor_unit || s.to_dan_pho || '').toLowerCase();
-        if (selectedUnitType === 'tdp' && !unitName.includes('tổ dân phố') && !unitName.includes('tdp')) {
-          return false;
-        }
-        if (selectedUnitType === 'school' && !unitName.includes('trường') && !unitName.includes('liên đội') && !unitName.includes('cđ sư phạm') && !unitName.includes('thpt') && !unitName.includes('thcs')) {
-          return false;
-        }
-        if (selectedUnitType === 'citizen' && !unitName.includes('người dân') && !unitName.includes('cựu chiến binh') && !unitName.includes('nhân chứng') && !unitName.includes('lão thành')) {
+        const unitBadge = getUnitBadge(s.contributor_unit || s.to_dan_pho);
+        if (s.unit_type && s.unit_type === selectedUnitType) {
+          // khớp chính xác theo unit_type đã lưu
+        } else if (unitBadge.type !== selectedUnitType) {
           return false;
         }
       }
