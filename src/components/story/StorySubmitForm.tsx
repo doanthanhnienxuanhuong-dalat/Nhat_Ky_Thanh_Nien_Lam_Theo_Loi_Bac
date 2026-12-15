@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { submitNewStory, type Story } from '@/lib/storage';
-import { TDP_UNITS, SCHOOL_UNITS, CITIZEN_UNITS, getUnitBadge } from '@/lib/units';
+import { TDP_UNITS, SCHOOL_UNITS, TEACHER_UNION_UNITS, ARMED_FORCES_UNITS, AGENCY_BUSINESS_UNITS, CITIZEN_UNITS, getUnitBadge } from '@/lib/units';
 import { saveStoryToSupabase } from '@/lib/supabase';
 import { withBase, resolveImageUrl } from '@/lib/utils';
 import ImageUploadBox from '@/components/story/ImageUploadBox';
