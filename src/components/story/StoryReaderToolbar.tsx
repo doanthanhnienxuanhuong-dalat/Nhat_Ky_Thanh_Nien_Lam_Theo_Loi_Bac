@@ -38,10 +38,23 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
       setIsPlaying(false);
     } else {
       window.speechSynthesis.cancel();
-      const textToRead = `${storyTitle}. ${storyContent.replace(/[#*>-]/g, '')}`;
+      const plainText = storyContent
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/[#*>-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const textToRead = `${storyTitle}. ${plainText}`;
       const utterance = new SpeechSynthesisUtterance(textToRead);
       utterance.lang = 'vi-VN';
       utterance.rate = 0.95;
+
+      const voices = window.speechSynthesis.getVoices();
+      const viVoice =
+        voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('google')) ||
+        voices.find((v) => v.lang.toLowerCase().includes('vi'));
+      if (viVoice) {
+        utterance.voice = viVoice;
+      }
 
       utterance.onend = () => setIsPlaying(false);
       utterance.onerror = () => setIsPlaying(false);
