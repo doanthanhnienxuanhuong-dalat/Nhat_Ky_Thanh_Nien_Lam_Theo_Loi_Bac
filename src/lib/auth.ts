@@ -229,8 +229,70 @@ export async function login(
   // Băm mật khẩu người dùng vừa nhập
   const inputHash = await hashPassword(cleanPass);
 
+  // 0a. Nếu Admin đã đổi mật khẩu cục bộ trên trình duyệt này, ưu tiên kiểm tra trước
+  const localCustomAdminHash =
+    typeof window !== 'undefined' ? localStorage.getItem('dtn_xh_admin_custom_hash') : null;
+  if (
+    localCustomAdminHash &&
+    (cleanUser === 'admin' || cleanUser === 'bientap@xuanhuong.dalat.vn') &&
+    inputHash === localCustomAdminHash
+  ) {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('dtn_auth_failed_count');
+      sessionStorage.removeItem('dtn_auth_locked_until');
+      const safeUser: UserAccount = { ...ADMIN_ACCOUNT, passwordHash: '' };
+      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(safeUser));
+      window.dispatchEvent(new Event('auth-changed'));
+    }
+    return { success: true, user: ADMIN_ACCOUNT, message: 'Đăng nhập thành công với quyền Quản trị Ban Biên tập!' };
+  }
+
+  // 0b. XÁC THỰC QUA SUPABASE AUTH (CHUẨN ENTERPRISE KHI ĐÃ BẬT RLS AUTHENTICATED)
+  if (isSupabaseConfigured()) {
+    try {
+      const client = getSupabase();
+      const authEmail = cleanUser.includes('@') ? cleanUser : 'doanphuongxuanhuongdalat@gmail.com';
+      const { data: authData, error: authErr } = await client.auth.signInWithPassword({
+        email: authEmail,
+        password: cleanPass
+      });
+      if (authData?.user && !authErr) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem('dtn_auth_failed_count');
+          sessionStorage.removeItem('dtn_auth_locked_until');
+          const safeUser: UserAccount = {
+            ...ADMIN_ACCOUNT,
+            id: authData.user.id,
+            username: authData.user.email || 'admin',
+            passwordHash: ''
+          };
+          localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(safeUser));
+          window.dispatchEvent(new Event('auth-changed'));
+        }
+        return { success: true, user: ADMIN_ACCOUNT, message: 'Đăng nhập thành công qua Supabase Auth!' };
+      }
+    } catch {
+      // Fallback sang kiểm tra bảng accounts / cục bộ nếu chưa tạo user trên Supabase Auth
+    }
+  }
+
   // 0. XÁC THỰC QUA ĐÁM MÂY SUPABASE (NẾU ĐÃ KẾT NỐI VÀ CÓ BẢNG ACCOUNTS)
   if (isSupabaseConfigured()) {
+    try {
+      const client = getSupabase();
+      const { data: authUser } = await client.auth.getUser();
+      if (authUser?.user) {
+        const { error: updateAuthErr } = await client.auth.updateUser({ password: cleanNew });
+        if (!updateAuthErr) {
+          verified = true;
+        }
+      }
+    } catch {
+      // Tiếp tục fallback
+    }
+  }
+
+  if (isSupabaseConfigured() && !verified) {
     try {
       const client = getSupabase();
       const { data: cloudUser, error } = await client
@@ -282,9 +344,15 @@ export async function login(
   }
 
   // 1. Kiểm tra Admin Ban Biên tập (Chế độ dự phòng cục bộ an toàn)
+  const customAdminHash =
+    typeof window !== 'undefined' ? localStorage.getItem('dtn_xh_admin_custom_hash') : null;
+  const isLocalAdminMatch = customAdminHash
+    ? inputHash === customAdminHash
+    : VALID_ADMIN_HASHES.includes(inputHash);
+
   if (
     (cleanUser === 'admin' || cleanUser === 'bientap@xuanhuong.dalat.vn') &&
-    VALID_ADMIN_HASHES.includes(inputHash)
+    isLocalAdminMatch
   ) {
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('dtn_auth_failed_count');
@@ -348,6 +416,9 @@ export async function login(
  * ĐĂNG XUẤT AN TOÀN
  */
 export function logout(): void {
+  if (isSupabaseConfigured()) {
+    getSupabase().auth.signOut().catch(() => {});
+  }
   if (typeof window !== 'undefined') {
     localStorage.removeItem(STORAGE_KEY_AUTH);
     window.dispatchEvent(new Event('auth-changed'));
@@ -371,4 +442,91 @@ export function canModerate(): boolean {
 
 export function canSubmit(): boolean {
   return true; // Mọi người dân, đoàn viên, học sinh đều có thể gửi bài viết
+}
+
+/**
+ * ĐỔI MẬT KHẨU TÀI KHOẢN ADMIN PHÊ DUYỆT
+ */
+export async function changeAdminPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; message: string }> {
+  const cleanCurrent = currentPassword.trim();
+  const cleanNew = newPassword.trim();
+
+  if (!cleanCurrent) {
+    return { success: false, message: 'Vui lòng nhập mật khẩu hiện tại.' };
+  }
+  if (cleanNew.length < 6) {
+    return { success: false, message: 'Mật khẩu mới phải có ít nhất 6 ký tự.' };
+  }
+  if (cleanCurrent === cleanNew) {
+    return { success: false, message: 'Mật khẩu mới phải khác mật khẩu hiện tại.' };
+  }
+
+  const currentHash = await hashPassword(cleanCurrent);
+  const newHash = await hashPassword(cleanNew);
+
+  let verified = false;
+
+  if (isSupabaseConfigured()) {
+    try {
+      const client = getSupabase();
+      const { data: authUser } = await client.auth.getUser();
+      if (authUser?.user) {
+        const { error: updateAuthErr } = await client.auth.updateUser({ password: cleanNew });
+        if (!updateAuthErr) {
+          verified = true;
+        }
+      }
+    } catch {
+      // Tiếp tục fallback
+    }
+  }
+
+  if (isSupabaseConfigured() && !verified) {
+    try {
+      const client = getSupabase();
+      const { data: cloudUser } = await client
+        .from('accounts')
+        .select('password_hash')
+        .eq('username', 'admin')
+        .limit(1)
+        .maybeSingle();
+
+      if (cloudUser) {
+        if (cloudUser.password_hash !== currentHash) {
+          return { success: false, message: 'Mật khẩu hiện tại không chính xác!' };
+        }
+        verified = true;
+        await client
+          .from('accounts')
+          .update({ password_hash: newHash })
+          .eq('username', 'admin');
+      }
+    } catch (e) {
+      console.warn('Supabase change password fallback:', e);
+    }
+  }
+
+  if (!verified) {
+    const customHash =
+      typeof window !== 'undefined' ? localStorage.getItem('dtn_xh_admin_custom_hash') : null;
+    const isMatch = customHash
+      ? currentHash === customHash
+      : VALID_ADMIN_HASHES.includes(currentHash);
+
+    if (!isMatch) {
+      return { success: false, message: 'Mật khẩu hiện tại không chính xác!' };
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('dtn_xh_admin_custom_hash', newHash);
+  }
+
+  return {
+    success: true,
+    message: 'Đổi mật khẩu Admin thành công! Vui lòng dùng mật khẩu mới cho lần đăng nhập sau.'
+  };
 }

@@ -11,7 +11,8 @@ import { renderStoryContent } from '@/lib/renderContent';
 import FacebookImageGrid from '@/components/story/FacebookImageGrid';
 import StoryReaderToolbar from '@/components/story/StoryReaderToolbar';
 import StoryActionToolbar from '@/components/story/StoryActionToolbar';
-import { ArrowLeft, Clock, MapPin, Calendar, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { incrementStoryViews } from '@/lib/supabase';
+import { ArrowLeft, Clock, MapPin, Calendar, AlertTriangle, ShieldCheck, Eye } from 'lucide-react';
 
 interface Props {
   initialSlug?: string;
@@ -21,6 +22,25 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
   const [canPreviewUnpublished, setCanPreviewUnpublished] = useState(false);
+  const [viewsCount, setViewsCount] = useState<number>(0);
+  const [readProgress, setReadProgress] = useState<number>(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        setReadProgress(Math.min(100, Math.max(0, Math.round((window.scrollY / docHeight) * 100))));
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (story?.id) {
+      incrementStoryViews(story.id).then((v) => setViewsCount(v)).catch(() => {});
+    }
+  }, [story?.id]);
 
   useEffect(() => {
     let slug = initialSlug;
@@ -177,6 +197,14 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
         </div>
       )}
 
+      {/* Thanh tiến độ đọc bài trên đầu trang */}
+      <div className="fixed top-0 left-0 right-0 z-50 h-1 bg-transparent pointer-events-none">
+        <div
+          className="h-full bg-gradient-to-r from-red-700 via-amber-500 to-red-700 transition-all duration-150"
+          style={{ width: `${readProgress}%` }}
+        />
+      </div>
+
       {/* Breadcrumb điều hướng */}
       <nav className="flex items-center gap-2 text-xs text-slate-500 mb-6">
         <a href={withBase('/')} className="hover:text-red-700 font-medium">Trang chủ</a>
@@ -207,6 +235,10 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
           </span>
           <span className="text-slate-500">
             • Ngày tạo: {formatDate(story.published_at || story.created_at)}
+          </span>
+          <span className="inline-flex items-center gap-1 text-slate-600 font-semibold">
+            <Eye className="w-3.5 h-3.5 text-red-700" />
+            <span>{viewsCount || 1} lượt đọc</span>
           </span>
         </div>
 

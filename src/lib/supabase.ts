@@ -113,12 +113,12 @@ CREATE POLICY "Public insert new stories" ON public.stories
   FOR INSERT WITH CHECK (status IN ('pending', 'draft'));
 
 DROP POLICY IF EXISTS "Public update stories" ON public.stories;
-CREATE POLICY "Public update stories" ON public.stories
-  FOR UPDATE USING (true);
+CREATE POLICY "Authenticated admin update stories" ON public.stories
+  FOR UPDATE USING (auth.role() = 'authenticated');
 
 DROP POLICY IF EXISTS "Public delete stories" ON public.stories;
-CREATE POLICY "Public delete stories" ON public.stories
-  FOR DELETE USING (true);
+CREATE POLICY "Authenticated admin delete stories" ON public.stories
+  FOR DELETE USING (auth.role() = 'authenticated');
 
 DROP POLICY IF EXISTS "Public read characters" ON public.characters;
 CREATE POLICY "Public read characters" ON public.characters
@@ -336,5 +336,34 @@ export async function uploadImageToSupabaseStorage(dataUrlOrBlob: Blob | string)
   } catch (err) {
     console.warn('Không thể upload ảnh Supabase Storage:', err);
     return null;
+  }
+}
+
+/**
+ * Tăng lượt đọc thực tế (views_count) cho bài viết trên Supabase & LocalStorage
+ */
+export async function incrementStoryViews(storyId: string): Promise<number> {
+  const key = `dtn_views_${storyId}`;
+  let localViews = 1;
+  if (typeof window !== 'undefined') {
+    localViews = Number(localStorage.getItem(key) || '0') + 1;
+    localStorage.setItem(key, String(localViews));
+  }
+
+  if (!isSupabaseConfigured()) return localViews;
+  try {
+    const client = getSupabase();
+    const { data } = await client
+      .from('stories')
+      .select('views_count')
+      .eq('id', storyId)
+      .limit(1)
+      .maybeSingle();
+
+    const nextViews = ((data as any)?.views_count || 0) + 1;
+    await client.from('stories').update({ views_count: nextViews }).eq('id', storyId);
+    return nextViews;
+  } catch {
+    return localViews;
   }
 }

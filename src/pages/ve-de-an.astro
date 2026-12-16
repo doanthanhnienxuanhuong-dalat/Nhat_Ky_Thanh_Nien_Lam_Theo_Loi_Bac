@@ -4,17 +4,121 @@ import PageHeroBanner from '@/components/common/PageHeroBanner.astro';
 import { withBase } from '@/lib/utils';
 
 const MODULES = [
-  { id: 1, title: 'Bối cảnh & Tầm quan trọng của Đề án', img: '/images/thoi-hoa-lua/vede-m01.jpg' },
-  { id: 2, title: 'Mục tiêu chiến lược số hóa ký ức', img: '/images/thoi-hoa-lua/vede-m02.jpg' },
-  { id: 3, title: 'Đối tượng và phạm vi nhân chứng', img: '/images/thoi-hoa-lua/vede-m03.jpg' },
-  { id: 4, title: 'Quy trình thu thập và xác minh tư liệu', img: '/images/thoi-hoa-lua/vede-m04.jpg' },
-  { id: 5, title: 'Nền tảng số hóa & Bản đồ Địa chỉ Đỏ', img: '/images/thoi-hoa-lua/vede-m05.jpg' },
-  { id: 6, title: 'Phát huy giá trị trong thanh thiếu nhi', img: '/images/thoi-hoa-lua/vede-m06.jpg' },
-  { id: 7, title: 'Phong trào thi đua 37 Tổ Dân Phố', img: '/images/thoi-hoa-lua/vede-m07.jpg' },
-  { id: 8, title: 'Chăm sóc nhân chứng & Đền ơn đáp nghĩa', img: '/images/thoi-hoa-lua/vede-m08.jpg' },
-  { id: 9, title: 'Bảo tồn kỷ vật & Di cảo thời chiến', img: '/images/thoi-hoa-lua/vede-m09.jpg' },
-  { id: 10, title: 'Hợp tác liên ngành & Lan tỏa đa nền tảng', img: '/images/thoi-hoa-lua/vede-m10.jpg' },
-  { id: 11, title: 'Kế hoạch hành động dài hạn đến 2030', img: '/images/thoi-hoa-lua/vede-m11.jpg' },
+  {
+    id: 1,
+    title: '1. Sứ mệnh của đề án',
+    img: '/images/thoi-hoa-lua/vede-m01.jpg',
+    items: [
+      { label: 'Lưu giữ ký ức', text: 'Huy động tuổi trẻ cả nước tham gia ghi chép, số hóa và bảo tồn những câu chuyện lịch sử, ký ức kháng chiến của các nhân chứng sống.' },
+      { label: 'Kết nối thế hệ', text: 'Tạo cầu nối tri ân sâu sắc giữa thế hệ trẻ hôm nay với những người đi trước đã cống hiến, hy sinh vì độc lập, tự do của Tổ quốc.' },
+      { label: 'Giáo dục truyền thống', text: 'Bồi đắp lý tưởng cách mạng, lòng yêu nước và niềm tự hào dân tộc cho đoàn viên, thanh thiếu nhi.' }
+    ]
+  },
+  {
+    id: 2,
+    title: '2. Tên gọi chính thức',
+    img: '/images/thoi-hoa-lua/vede-m02.jpg',
+    items: [
+      { label: 'Cơ quan ban hành', text: 'Ban Bí thư Trung ương Đoàn TNCS Hồ Chí Minh.' },
+      { label: 'Tên đề án', text: 'Đề án "Đoàn Thanh niên Cộng sản Hồ Chí Minh tham gia lưu giữ và tuyên truyền các câu chuyện lịch sử" với chủ đề "Câu chuyện thời hoa lửa".' }
+    ]
+  },
+  {
+    id: 3,
+    title: '3. Hình thức triển khai',
+    img: '/images/thoi-hoa-lua/vede-m03.jpg',
+    items: [
+      { label: 'Tổ chức chiến dịch', text: 'Phát động chiến dịch "Ký ức sống mãi" tại các cấp bộ Đoàn.' },
+      { label: 'Thiết lập nền tảng số', text: 'Xây dựng và vận hành Cổng thông tin dữ liệu lịch sử trực tuyến.' },
+      { label: 'Đa dạng hóa truyền thông', text: 'Lan tỏa câu chuyện qua sách, báo chí, mạng xã hội, podcast và các không gian trưng bày trực quan.' }
+    ]
+  },
+  {
+    id: 4,
+    title: '4. Cơ sở triển khai đề án',
+    img: '/images/thoi-hoa-lua/vede-m04.jpg',
+    items: [
+      { text: 'Căn cứ các chủ trương, nghị quyết của Đảng và Trung ương Đoàn về tăng cường giáo dục lý tưởng cách mạng, đạo đức, lối sống văn hóa cho thế hệ trẻ.' },
+      { text: 'Xuất phát từ yêu cầu cấp thiết trong việc bảo tồn di sản ký ức chiến tranh trước quy luật của thời gian khi các nhân chứng lịch sử ngày càng cao tuổi.' },
+      { text: 'Phát huy thế mạnh chuyển đổi số và sức sáng tạo của thanh niên trong công tác tuyên truyền lịch sử.' }
+    ]
+  },
+  {
+    id: 5,
+    title: '5. Chiến dịch "Ký ức sống mãi"',
+    img: '/images/thoi-hoa-lua/vede-m05.jpg',
+    items: [
+      { label: 'Phỏng vấn, ghi chép', text: 'Đoàn viên, thanh niên trực tiếp gặp gỡ, ghi âm, ghi hình lời kể của các nhân chứng.' },
+      { label: 'Ứng dụng công nghệ', text: 'Sử dụng trí tuệ nhân tạo (AI) hỗ trợ chuyển đổi giọng nói thành văn bản và chuẩn hóa dữ liệu.' },
+      { label: 'Số hóa tư liệu', text: 'Phục dựng di ảnh, số hóa kỷ vật kháng chiến, bia mộ liệt sĩ và địa chỉ đỏ.' },
+      { label: 'Xây dựng không gian truyền thống', text: 'Hình thành các "Trạm ký ức" tại trường học, thư viện, nhà văn hóa.' }
+    ]
+  },
+  {
+    id: 6,
+    title: '6. Cổng thông tin đề án',
+    img: '/images/thoi-hoa-lua/vede-m06.jpg',
+    items: [
+      { label: 'Địa chỉ truy cập', text: 'Cổng thông tin chính thức của đề án (cauchuyenlichsu.doanthanhnien.vn / cauchuyenlichsu.vn).' },
+      { label: 'Chức năng lưu trữ', text: 'Là kho dữ liệu số mở để cán bộ, đoàn viên đăng tải bài viết, video, hình ảnh và tư liệu sưu tầm được.' },
+      { label: 'Tra cứu & học tập', text: 'Phục vụ nhu cầu tìm hiểu lịch sử, làm tài liệu sinh hoạt chi đoàn, chi hội, chi đội.' }
+    ]
+  },
+  {
+    id: 7,
+    title: '7. Nhân vật khai thác thông tin (Nhân chứng lịch sử)',
+    img: '/images/thoi-hoa-lua/vede-m07.jpg',
+    subtitle: 'Bao gồm các nhóm đối tượng tiêu biểu:',
+    numbered: true,
+    items: [
+      { text: 'Lão thành cách mạng, cán bộ tiền khởi nghĩa.' },
+      { text: 'Mẹ Việt Nam Anh hùng, Anh hùng Lực lượng vũ trang nhân dân, Anh hùng Lao động.' },
+      { text: 'Cựu chiến binh, cựu quân nhân tham gia các cuộc kháng chiến bảo vệ Tổ quốc.' },
+      { text: 'Cựu thanh niên xung phong, dân công hỏa tuyến.' },
+      { text: 'Thương binh, bệnh binh, thân nhân liệt sĩ và người có công với cách mạng.' },
+      { text: 'Các nhân chứng lịch sử khác tại địa phương.' }
+    ]
+  },
+  {
+    id: 8,
+    title: '8. Mục tiêu',
+    img: '/images/thoi-hoa-lua/vede-m08.jpg',
+    items: [
+      { label: 'Xây dựng kho tư liệu', text: 'Tạo nên nguồn dữ liệu lịch sử sống động, chân thực và có giá trị lâu dài.' },
+      { label: 'Đổi mới giáo dục', text: 'Đổi mới phương thức giáo dục truyền thống, giúp lịch sử trở nên gần gũi, dễ tiếp cận với giới trẻ.' },
+      { label: 'Phát huy vai trò xung kích', text: 'Khẳng định trách nhiệm của tổ chức Đoàn và tuổi trẻ trong việc gìn giữ bản sắc, truyền thống dân tộc.' }
+    ]
+  },
+  {
+    id: 9,
+    title: '9. Tuyên truyền và lan tỏa',
+    img: '/images/thoi-hoa-lua/vede-m09.jpg',
+    items: [
+      { label: 'Xuất bản ấn phẩm', text: 'Phối hợp cùng Nhà xuất bản Kim Đồng biên tập, phát hành bộ sách "Câu chuyện thời hoa lửa".' },
+      { label: 'Sản phẩm số hiện đại', text: 'Sản xuất chuỗi podcast "Ký sự thời hoa lửa", phóng sự, video ngắn (Reels/Shorts), infographic và bản tin gắn mã QR.' },
+      { label: 'Sinh hoạt chuyên đề', text: 'Tổ chức các buổi tọa đàm, giao lưu trực tiếp giữa nhân chứng lịch sử và thanh thiếu nhi.' }
+    ]
+  },
+  {
+    id: 10,
+    title: '10. Thời gian triển khai & Các đợt cao điểm',
+    img: '/images/thoi-hoa-lua/vede-m10.jpg',
+    items: [
+      { label: 'Thời gian thực hiện', text: 'Trong vòng 01 năm, từ ngày 27/7/2025 đến ngày 27/7/2026.' },
+      { label: 'Đợt 1', text: 'Kỷ niệm Ngày Thương binh - Liệt sĩ (27/7) và Cách mạng Tháng Tám, Quốc khánh (2/9).' },
+      { label: 'Đợt 2', text: 'Kỷ niệm Ngày thành lập Quân đội nhân dân Việt Nam (22/12).' },
+      { label: 'Đợt 3', text: 'Kỷ niệm Ngày thành lập Đoàn TNCS Hồ Chí Minh (26/3) và Giải phóng miền Nam, thống nhất đất nước (30/4).' },
+      { label: 'Đợt 4', text: 'Tổng kết đề án vào dịp kỷ niệm Ngày Thương binh - Liệt sĩ (27/7/2026).' }
+    ]
+  },
+  {
+    id: 11,
+    title: '11. Đối tượng thực hiện',
+    img: '/images/thoi-hoa-lua/vede-m11.jpg',
+    items: [
+      { text: 'Đoàn viên, hội viên, thanh thiếu nhi Việt Nam ở trong và ngoài nước.' }
+    ]
+  }
 ];
 ---
 
@@ -24,7 +128,7 @@ const MODULES = [
     breadcrumb="Về đề án"
     badgeText="Công trình thanh niên"
     title="VỀ ĐỀ ÁN THỜI HOA LỬA & NHẬT KÝ LÀM THEO LỜI BÁC"
-    subtitle="Ý nghĩa, mục tiêu và nội dung của Đề án — hành trình gìn giữ và lan tỏa ký ức của các nhân chứng lịch sử, gắn liền với phong trào học tập và làm theo lời Bác của tuổi trẻ và nhân dân Phường Xuân Hương — Đà Lạt."
+    subtitle="Đề án 'Đoàn Thanh niên Cộng sản Hồ Chí Minh tham gia lưu giữ và tuyên truyền các câu chuyện lịch sử' với chủ đề 'Câu chuyện thời hoa lửa' — gắn liền với tuổi trẻ Phường Xuân Hương, Đà Lạt."
     image="/images/thoi-hoa-lua/hero-vede.jpg"
   />
 
@@ -40,9 +144,9 @@ const MODULES = [
           class="w-10 h-10 object-contain drop-shadow"
         />
         <div>
-          <span class="text-xs font-bold text-red-700 uppercase tracking-wider">Công trình thanh niên trọng điểm</span>
+          <span class="text-xs font-bold text-red-700 uppercase tracking-wider">Ban Bí thư Trung ương Đoàn TNCS Hồ Chí Minh</span>
           <h2 class="font-serif font-black text-xl sm:text-2xl text-slate-900">
-            Số hóa Ký ức Lịch sử & Nhật ký Thanh niên Làm theo lời Bác
+            Đề án "Câu chuyện thời hoa lửa" (27/7/2025 – 27/7/2026)
           </h2>
         </div>
       </div>
@@ -51,34 +155,52 @@ const MODULES = [
       </p>
     </div>
 
-    <!-- Danh sách 11 modules nội dung chuẩn của đề án -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Danh sách 11 nội dung chuẩn của đề án -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
       {MODULES.map((mod) => (
-        <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow group flex flex-col">
-          <div class="relative overflow-hidden aspect-[4/3] bg-slate-100">
+        <article class={`bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-lg transition-all flex flex-col ${mod.id === 11 ? 'md:col-span-2' : ''}`}>
+          <div class="relative overflow-hidden aspect-[16/9] max-h-56 bg-slate-100">
             <img 
               src={withBase(mod.img)} 
               alt={mod.title}
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+              class="w-full h-full object-cover" 
             />
-            <div class="absolute top-3 left-3 bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow">
-              Chuyên đề {mod.id.toString().padStart(2, '0')}
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"></div>
+            <div class="absolute top-3 left-3 bg-red-700 text-amber-200 text-[11px] font-bold px-3 py-1 rounded-full shadow border border-amber-300/40">
+              Mục {mod.id.toString().padStart(2, '0')}
             </div>
-          </div>
-          <div class="p-5 flex-1 flex flex-col justify-between">
-            <h3 class="font-serif font-bold text-slate-900 text-base group-hover:text-red-700 transition-colors">
+            <h3 class="absolute bottom-3 left-4 right-4 font-serif font-black text-white text-lg sm:text-xl drop-shadow">
               {mod.title}
             </h3>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Đoàn Phường Xuân Hương</span>
-              <span class="font-bold text-red-700">Xem tư liệu →</span>
-            </div>
           </div>
-        </div>
+
+          <div class="p-6 flex-1 space-y-3">
+            {mod.subtitle && (
+              <p class="text-xs sm:text-sm font-bold text-red-800">{mod.subtitle}</p>
+            )}
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              {mod.items.map((item, idx) => (
+                <li class="flex items-start gap-2.5">
+                  <span class="font-bold text-red-700 shrink-0 mt-0.5">
+                    {mod.numbered ? `${idx + 1}.` : '•'}
+                  </span>
+                  <span>
+                    {'label' in item && item.label ? (
+                      <>
+                        <strong class="text-slate-900">{item.label}:</strong> {item.text}
+                      </>
+                    ) : (
+                      item.text
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </article>
       ))}
     </div>
 
   </div>
 
 </RootLayout>
-

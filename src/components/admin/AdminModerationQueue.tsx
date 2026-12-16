@@ -9,7 +9,7 @@ import {
   type Story, 
   type UserSession 
 } from '@/lib/storage';
-import { login } from '@/lib/auth';
+import { login, changeAdminPassword } from '@/lib/auth';
 import { getUnitBadge } from '@/lib/units';
 import { saveStoryToSupabase, deleteStoryFromSupabase } from '@/lib/supabase';
 import { renderStoryContent } from '@/lib/renderContent';
@@ -23,7 +23,11 @@ import {
   Lock,
   Phone,
   User,
-  ArrowRight
+  ArrowRight,
+  KeyRound,
+  X,
+  FileSpreadsheet,
+  Printer
 } from 'lucide-react';
 
 export default function AdminModerationQueue() {
@@ -41,6 +45,14 @@ export default function AdminModerationQueue() {
   const [authError, setAuthError] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
 
+  // Đổi mật khẩu Admin
+  const [showChangePassModal, setShowChangePassModal] = useState(false);
+  const [curPass, setCurPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [passError, setPassError] = useState('');
+  const [isChangingPass, setIsChangingPass] = useState(false);
+
   const loadData = () => {
     setStories(getAllStories());
     setUser(getCurrentUser());
@@ -48,6 +60,12 @@ export default function AdminModerationQueue() {
 
   useEffect(() => {
     loadData();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('action') === 'change-password') {
+        setShowChangePassModal(true);
+      }
+    }
     syncStoriesFromSupabase(true, true).then(loadData).catch(() => {});
     window.addEventListener('stories-changed', loadData);
     window.addEventListener('auth-changed', loadData);
@@ -85,6 +103,50 @@ export default function AdminModerationQueue() {
     } else {
       setAuthError(res.message || 'Mật khẩu quản trị không chính xác!');
     }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassError('');
+    if (newPass.trim() !== confirmPass.trim()) {
+      setPassError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+    setIsChangingPass(true);
+    const res = await changeAdminPassword(curPass, newPass);
+    setIsChangingPass(false);
+    if (res.success) {
+      setShowChangePassModal(false);
+      setCurPass('');
+      setNewPass('');
+      setConfirmPass('');
+      showToast(`✓ ${res.message}`);
+    } else {
+      setPassError(res.message);
+    }
+  };
+
+  const handleExportExcel = () => {
+    const headers = ['STT', 'Tiêu đề', 'Đơn vị', 'Người gửi', 'SĐT', 'Chuyên mục', 'Trạng thái', 'Ngày tạo'];
+    const rows = filteredStories.map((s, idx) => [
+      idx + 1,
+      `"${(s.title || '').replace(/"/g, '""')}"`,
+      `"${(s.contributor_unit || s.to_dan_pho || '').replace(/"/g, '""')}"`,
+      `"${(s.contributor_name || '').replace(/"/g, '""')}"`,
+      `"${(s.contributor_phone || '').replace(/"/g, '""')}"`,
+      `"${(s.category_name || '').replace(/"/g, '""')}"`,
+      s.status === 'approved' ? 'Đã duyệt' : s.status === 'pending' ? 'Chờ duyệt' : s.status === 'rejected' ? 'Từ chối' : 'Nháp',
+      formatDate(s.created_at)
+    ]);
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bao-cao-ky-uc-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`✓ Đã xuất báo cáo Excel (${filteredStories.length} bài viết)!`);
   };
 
   // 1. MÀN HÌNH NHẬP MẬT KHẨU QUẢN TRỊ NẾU CHƯA XÁC THỰC ADMIN
@@ -297,12 +359,64 @@ export default function AdminModerationQueue() {
           </p>
         </div>
 
-        <a
-          href={withBase('/gui-cau-chuyen')}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-red-800 hover:bg-red-900 text-white font-bold text-xs shadow-xs transition-colors shrink-0"
-        >
-          <span>+ Đăng bài viết mới</span>
-        </a>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-xs shadow-xs transition-colors cursor-pointer"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+            <span>Xuất Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 font-bold text-xs shadow-xs transition-colors cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5 text-stone-600" />
+            <span>In / PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPassError('');
+              setShowChangePassModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs shadow-xs transition-colors cursor-pointer"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-amber-700" />
+            <span>Đổi mật khẩu</span>
+          </button>
+
+          <a
+            href={withBase('/gui-cau-chuyen')}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-red-800 hover:bg-red-900 text-white font-bold text-xs shadow-xs transition-colors shrink-0"
+          >
+            <span>+ Đăng bài viết mới</span>
+          </a>
+        </div>
+      </div>
+
+      {/* KPI DASHBOARD GIÁM SÁT NHANH */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Tổng bài tiếp nhận</div>
+          <div className="font-serif font-black text-2xl text-stone-900 mt-1">{stories.length}</div>
+        </div>
+        <div className="bg-amber-50/70 rounded-2xl p-4 border border-amber-200 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">Đang chờ duyệt</div>
+          <div className="font-serif font-black text-2xl text-amber-900 mt-1">{counts.pending}</div>
+        </div>
+        <div className="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Đã xuất bản</div>
+          <div className="font-serif font-black text-2xl text-emerald-900 mt-1">{counts.approved}</div>
+        </div>
+        <div className="bg-red-50/70 rounded-2xl p-4 border border-red-200 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-red-800">Yêu cầu chỉnh sửa</div>
+          <div className="font-serif font-black text-2xl text-red-900 mt-1">{counts.rejected}</div>
+        </div>
       </div>
 
       {/* TABS & BỘ LỌC */}
@@ -616,6 +730,99 @@ export default function AdminModerationQueue() {
               </div>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* MODAL ĐỔI MẬT KHẨU ADMIN */}
+      {showChangePassModal && (
+        <div className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-stone-200 max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg text-stone-900">Đổi mật khẩu Admin</h3>
+                  <p className="text-[11px] text-stone-500">Tài khoản Ban Biên tập phê duyệt</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowChangePassModal(false)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Mật khẩu hiện tại
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={curPass}
+                  onChange={(e) => setCurPass(e.target.value)}
+                  placeholder="Nhập mật khẩu hiện tại..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:border-red-600 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Mật khẩu mới (tối thiểu 6 ký tự)
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  placeholder="Nhập mật khẩu mới..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:border-red-600 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  Xác nhận mật khẩu mới
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={confirmPass}
+                  onChange={(e) => setConfirmPass(e.target.value)}
+                  placeholder="Nhập lại mật khẩu mới..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:border-red-600 outline-none"
+                />
+              </div>
+
+              {passError && (
+                <p className="text-xs text-red-600 font-semibold bg-red-50 px-3 py-2 rounded-lg border border-red-200">
+                  {passError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowChangePassModal(false)}
+                  className="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-xs font-bold hover:bg-stone-50 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isChangingPass}
+                  className="px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-60"
+                >
+                  {isChangingPass ? 'Đang lưu...' : 'Lưu mật khẩu mới'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

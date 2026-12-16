@@ -81,60 +81,121 @@ const MILESTONES = [
     image="/images/thoi-hoa-lua/hero-sukien.jpg"
   />
 
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <!-- Dòng thời gian trực quan có ảnh -->
-    <div class="relative border-l-2 border-doan-700 ml-4 sm:ml-36 space-y-12 pb-10">
-      {MILESTONES.map((m) => (
-        <div class="relative pl-6 sm:pl-8 group">
-          
-          <!-- Nốt chấm sao vàng -->
-          <div class="absolute -left-[11px] top-1.5 w-5 h-5 rounded-full bg-redflag-700 border-4 border-white shadow-md flex items-center justify-center text-[8px] text-gold-300 font-bold group-hover:scale-125 transition-transform">
-            ★
+  <div class="relative bg-gradient-to-b from-[#2B0707] via-[#4A0D0D] to-stone-950 text-white py-12 sm:py-16 overflow-hidden">
+    {/* Nền cờ đỏ sao vàng hào hùng */}
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="heroic-flag-banner mb-12 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#991B1B] border-2 border-amber-400/60 shadow-[0_20px_50px_rgba(185,28,28,0.45)] flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div class="flex items-center gap-5">
+          {/* Lá cờ đỏ sao vàng */}
+          <div class="w-20 h-14 sm:w-24 sm:h-16 rounded-lg bg-[#DA251D] border border-amber-300/60 shadow-xl flex items-center justify-center shrink-0 relative overflow-hidden">
+            <svg viewBox="0 0 30 20" class="w-full h-full">
+              <rect width="30" height="20" fill="#DA251D" />
+              <polygon
+                points="15,4 16.76,9.41 22.45,9.41 17.85,12.75 19.61,18.16 15,14.82 10.39,18.16 12.15,12.75 7.55,9.41 13.24,9.41"
+                fill="#FFCD00"
+              />
+            </svg>
           </div>
-
-          <!-- Năm mốc son bên lề -->
-          <div class="sm:absolute sm:-left-36 sm:top-0 sm:w-28 sm:text-right font-serif font-black text-xl sm:text-2xl text-doan-900">
-            {m.year}
+          <div>
+            <div class="text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
+              ★ Tổ quốc Việt Nam muôn năm ★
+            </div>
+            <h2 class="font-serif font-black text-xl sm:text-2xl text-white mt-1">
+              Khí Phách Ngàn Năm — Trang Sử Vàng Chói Lọi
+            </h2>
+            <p class="text-xs sm:text-sm text-amber-100/90 mt-1">
+              Dưới lá cờ đỏ sao vàng thiêng liêng, các thế hệ thanh niên Việt Nam đã viết nên những bản anh hùng ca bất tử.
+            </p>
           </div>
+        </div>
+      </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-card-hover transition-all overflow-hidden p-6 flex flex-col sm:flex-row gap-6">
-            <img
-              src={withBase(m.img)}
-              alt={m.title}
-              class="w-full sm:w-44 h-32 object-cover rounded-xl shrink-0 border border-slate-100"
-            />
+      {/* Dòng thời gian trực quan có ảnh + GSAP */}
+      <div class="relative border-l-4 border-amber-400/80 ml-4 sm:ml-36 space-y-12 pb-10">
+        {MILESTONES.map((m) => (
+          <div class="milestone-item relative pl-6 sm:pl-8 group">
+            
+            <!-- Nốt chấm sao vàng -->
+            <div class="milestone-star absolute -left-[15px] top-1.5 w-6 h-6 rounded-full bg-[#DA251D] border-2 border-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.7)] flex items-center justify-center text-[10px] text-[#FFCD00] font-bold group-hover:scale-125 transition-transform">
+              ★
+            </div>
 
-            <div class="flex-1 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center gap-2 mb-2">
-                  <span class="text-[10px] font-bold text-redflag-800 bg-redflag-50 px-2 py-0.5 rounded border border-redflag-200 uppercase tracking-wider">
-                    {m.badge}
-                  </span>
+            <!-- Năm mốc son bên lề -->
+            <div class="milestone-year sm:absolute sm:-left-36 sm:top-0 sm:w-28 sm:text-right font-serif font-black text-xl sm:text-2xl text-amber-300 drop-shadow">
+              {m.year}
+            </div>
+
+            <div class="milestone-card bg-white/95 text-slate-900 rounded-2xl border border-amber-300/50 shadow-xl hover:shadow-2xl transition-all overflow-hidden p-6 flex flex-col sm:flex-row gap-6">
+              <img
+                src={withBase(m.img)}
+                alt={m.title}
+                class="w-full sm:w-44 h-32 object-cover rounded-xl shrink-0 border border-amber-200"
+              />
+
+              <div class="flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="text-[10px] font-black text-red-800 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200 uppercase tracking-wider">
+                      ★ {m.badge}
+                    </span>
+                  </div>
+
+                  <h3 class="font-serif font-bold text-lg sm:text-xl text-slate-900 group-hover:text-red-800 transition-colors mb-2">
+                    {m.title}
+                  </h3>
+
+                  <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {m.desc}
+                  </p>
                 </div>
 
-                <h3 class="font-serif font-bold text-lg sm:text-xl text-slate-900 group-hover:text-doan-800 transition-colors mb-2">
-                  {m.title}
-                </h3>
-
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {m.desc}
-                </p>
-              </div>
-
-              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <a
-                  href={withBase(`/thu-vien?period=${m.period}`)}
-                  class="text-xs font-bold text-doan-800 hover:text-redflag-700 flex items-center gap-1 transition-colors"
-                >
-                  <span>Xem câu chuyện thời kỳ này</span>
-                  <span>→</span>
-                </a>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <a
+                    href={withBase(`/thu-vien?period=${m.period}`)}
+                    class="text-xs font-bold text-red-700 hover:text-red-900 flex items-center gap-1 transition-colors"
+                  >
+                    <span>Xem câu chuyện thời kỳ này</span>
+                    <span>→</span>
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
 
-        </div>
-      ))}
+          </div>
+        ))}
+      </div>
     </div>
   </div>
+
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script is:inline>
+    window.addEventListener('load', () => {
+      if (typeof gsap === 'undefined') return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      gsap.from('.heroic-flag-banner', {
+        y: -18,
+        duration: 0.7,
+        ease: 'power3.out',
+        clearProps: 'transform'
+      });
+
+      gsap.utils.toArray('.milestone-item').forEach((item) => {
+        const card = item.querySelector('.milestone-card');
+        if (!card) return;
+        gsap.from(card, {
+          scrollTrigger: {
+            trigger: item,
+            start: 'top 92%',
+            once: true
+          },
+          y: 24,
+          duration: 0.6,
+          ease: 'power2.out',
+          clearProps: 'transform'
+        });
+      });
+    });
+  </script>
 </RootLayout>

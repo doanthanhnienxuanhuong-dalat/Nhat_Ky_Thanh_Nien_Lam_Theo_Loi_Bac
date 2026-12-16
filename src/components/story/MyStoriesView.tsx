@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getAllStories, getCurrentUser, type Story, type UserSession } from '@/lib/storage';
 import { withBase, formatDate, resolveImageUrl } from '@/lib/utils';
-import { BookOpen, Clock, CheckCircle2, AlertCircle, Send, Trash2 } from 'lucide-react';
+import { BookOpen, Clock, CheckCircle2, AlertCircle, Send, Trash2, Search } from 'lucide-react';
 
 export default function MyStoriesView() {
   const [stories, setStories] = useState<Story[]>([]);
   const [user, setUser] = useState<UserSession | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'approved' | 'pending' | 'rejected' | 'draft'>('all');
 
   const loadData = () => {
     const currentUser = getCurrentUser();
@@ -38,6 +40,20 @@ export default function MyStoriesView() {
       window.removeEventListener('stories-changed', handleStories);
     };
   }, []);
+
+  const filteredStories = useMemo(() => {
+    return stories.filter((s) => {
+      if (statusFilter !== 'all' && s.status !== statusFilter) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchTitle = s.title.toLowerCase().includes(q);
+        const matchUnit = (s.contributor_unit || s.to_dan_pho || '').toLowerCase().includes(q);
+        const matchAuthor = (s.contributor_name || '').toLowerCase().includes(q);
+        if (!matchTitle && !matchUnit && !matchAuthor) return false;
+      }
+      return true;
+    });
+  }, [stories, searchQuery, statusFilter]);
 
   if (!user) return null;
 
@@ -104,14 +120,39 @@ export default function MyStoriesView() {
         </div>
       </div>
 
+      {/* Bộ lọc & Tìm kiếm */}
+      <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm theo tiêu đề, đơn vị hoặc người gửi..."
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-stone-200 bg-stone-50 focus:bg-white text-xs sm:text-sm text-stone-800 focus:outline-none focus:border-red-600"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as any)}
+          className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-stone-800 sm:w-52"
+        >
+          <option value="all">Tất cả trạng thái ({counts.total})</option>
+          <option value="approved">Đã xuất bản ({counts.approved})</option>
+          <option value="pending">Đang chờ duyệt ({counts.pending})</option>
+          <option value="rejected">Yêu cầu sửa</option>
+          <option value="draft">Bản nháp ({counts.draft})</option>
+        </select>
+      </div>
+
       {/* Danh sách bài viết */}
       <div className="space-y-3">
-        {stories.length === 0 ? (
+        {filteredStories.length === 0 ? (
           <div className="bg-[#FAF6F0] rounded-3xl border border-amber-200 p-12 text-center text-slate-500 text-xs sm:text-sm">
             Bạn chưa gửi bài viết nào từ thiết bị này. Hãy bấm <strong>"Gửi bài viết mới"</strong> để chia sẻ câu chuyện và ký ức lịch sử!
           </div>
         ) : (
-          stories.map((s) => (
+          filteredStories.map((s) => (
             <div
               key={s.id}
               className="bg-[#FAF6F0] rounded-2xl border border-amber-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-amber-400 transition-colors"

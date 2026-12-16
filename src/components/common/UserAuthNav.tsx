@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { withBase } from '@/lib/utils';
-import { BookMarked, Send, ShieldCheck, LogOut, ChevronDown } from 'lucide-react';
+import { BookMarked, Send, ShieldCheck, LogOut, ChevronDown, FileText, KeyRound } from 'lucide-react';
 import { getFavoriteStoryIds, getAllStories } from '@/lib/storage';
 import { getCurrentSession, logout, type UserAccount } from '@/lib/auth';
 
@@ -100,6 +100,20 @@ export default function UserAuthNav() {
                     {pendingCount}
                   </span>
                 )}
+              </a>
+              <a
+                href={withBase('/tai-khoan/truyen-cua-toi')}
+                className="flex items-center gap-2 px-3 py-2 hover:bg-stone-50 text-stone-700 hover:text-red-700 font-medium"
+              >
+                <FileText className="w-3.5 h-3.5 text-amber-700" />
+                <span>Bài viết đã gửi</span>
+              </a>
+              <a
+                href={withBase('/quan-tri/duyet-bai?action=change-password')}
+                className="flex items-center gap-2 px-3 py-2 hover:bg-stone-50 text-stone-700 hover:text-red-700 font-medium"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-stone-500" />
+                <span>Đổi mật khẩu Admin</span>
               </a>
               <div className="border-t border-stone-100 my-1"></div>
               <button

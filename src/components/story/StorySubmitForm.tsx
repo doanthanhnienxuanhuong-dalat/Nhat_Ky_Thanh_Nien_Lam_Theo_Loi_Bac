@@ -12,7 +12,11 @@ import {
 } from '@/lib/units';
 import { saveStoryToSupabase } from '@/lib/supabase';
 import { withBase, resolveImageUrl } from '@/lib/utils';
+import { renderStoryContent } from '@/lib/renderContent';
+import DOMPurify from 'dompurify';
 import ImageUploadBox from '@/components/story/ImageUploadBox';
+import RichTextEditor from '@/components/story/RichTextEditor';
+import SearchableSelect from '@/components/common/SearchableSelect';
 import {
   Send,
   AlertCircle,
@@ -209,7 +213,7 @@ export default function StorySubmitForm() {
   const currentGroupMeta = UNIT_GROUPS.find((g) => g.id === unitGroup)!;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-16">
+    <div className="max-w-6xl mx-auto space-y-6 pb-16">
 
       {/* Toast thông báo gọn gàng */}
       {toastMessage && (
@@ -219,15 +223,15 @@ export default function StorySubmitForm() {
         </div>
       )}
 
-      {/* Thanh điều khiển Soạn thảo / Xem trước */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 bg-stone-100 rounded-xl">
+      {/* Thanh điều khiển Soạn thảo / Xem trước + Tiến trình 2 bước */}
+      <div className="bg-gradient-to-r from-[#FAF6F0] via-white to-[#FAF6F0] rounded-3xl p-4 sm:p-5 border border-amber-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div className="inline-flex p-1 bg-stone-100 rounded-2xl border border-stone-200/80">
           <button
             type="button"
             onClick={() => setActiveTab('edit')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[40px] ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'edit'
-                ? 'bg-white text-stone-900 shadow-2xs'
+                ? 'bg-white text-red-900 shadow-xs ring-1 ring-amber-300/70'
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -238,9 +242,9 @@ export default function StorySubmitForm() {
           <button
             type="button"
             onClick={() => setActiveTab('preview')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[40px] ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'preview'
-                ? 'bg-red-800 text-white shadow-2xs'
+                ? 'bg-red-800 text-white shadow-xs'
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -249,14 +253,31 @@ export default function StorySubmitForm() {
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-stone-500 font-medium">
-          <span className="inline-flex items-center gap-1.5 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-200">
-            <FileText className="w-3.5 h-3.5 text-stone-400" />
-            <span><strong className="text-stone-800">{wordCount}</strong> từ</span>
+        <div className="hidden md:flex items-center gap-2 text-xs font-semibold text-stone-600">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-800 border border-red-200">
+            <span className="w-4 h-4 rounded-full bg-red-800 text-white text-[10px] font-black flex items-center justify-center">1</span>
+            <span>Người gửi</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-200">
-            <Clock className="w-3.5 h-3.5 text-stone-400" />
-            <span>~<strong className="text-stone-800">{estimatedReadTime}</strong> phút đọc</span>
+          <span className="text-stone-300">→</span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+            <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] font-black flex items-center justify-center">2</span>
+            <span>Nội dung & Ảnh</span>
+          </span>
+          <span className="text-stone-300">→</span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <Check className="w-3.5 h-3.5" />
+            <span>Gửi duyệt</span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5 text-xs text-stone-500 font-medium">
+          <span className="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-stone-200">
+            <FileText className="w-3.5 h-3.5 text-red-700" />
+            <span><strong className="text-stone-900">{wordCount}</strong> từ</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-stone-200">
+            <Clock className="w-3.5 h-3.5 text-amber-600" />
+            <span>~<strong className="text-stone-900">{estimatedReadTime}</strong> phút</span>
           </span>
         </div>
       </div>
@@ -337,8 +358,10 @@ export default function StorySubmitForm() {
                 </div>
               )}
 
-              <div className="text-stone-800 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line font-serif">
-                {body || (
+              <div className="prose prose-stone max-w-none text-stone-800 text-sm sm:text-base leading-relaxed font-serif">
+                {body && body.replace(/<[^>]*>/g, '').trim() ? (
+                  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderStoryContent(body)) }} />
+                ) : (
                   <p className="text-stone-400 italic">
                     Chưa có nội dung chi tiết. Hãy chuyển sang tab "Soạn bài viết" để nhập nội dung.
                   </p>
@@ -390,9 +413,10 @@ export default function StorySubmitForm() {
         </div>
       )}
 
-      {/* ================= CHẾ ĐỘ SOẠN BÀI (ĐƠN GIẢN, DỄ DÙNG 2 BƯỚC) ================= */}
+      {/* ================= CHẾ ĐỘ SOẠN BÀI (2 CỘT HIỆN ĐẠI) ================= */}
       {activeTab === 'edit' && (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 space-y-6">
 
           {/* PHẦN 1: THÔNG TIN NGƯỜI GỬI & ĐƠN VỊ */}
           <section className="bg-white rounded-3xl p-5 sm:p-8 border border-stone-200 shadow-2xs space-y-6">
@@ -501,25 +525,20 @@ export default function StorySubmitForm() {
                   })}
                 </div>
 
-                {/* Chọn đơn vị chi tiết */}
+                {/* Chọn đơn vị chi tiết (có tìm kiếm nhanh) */}
                 <div>
                   <label className="block text-xs font-bold text-stone-700 mb-1.5">
                     {currentGroupMeta.selectLabel}
                   </label>
-                  <div className="relative">
-                    <select
-                      value={selectedUnit}
-                      onChange={(e) => setSelectedUnit(e.target.value)}
-                      className="w-full appearance-none pl-4 pr-10 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm font-medium focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none transition-all cursor-pointer"
-                    >
-                      {getUnitsForGroup().map((u, idx) => (
-                        <option key={u} value={u}>
-                          {unitGroup === 'tdp' ? `TDP ${(idx + 1).toString().padStart(2, '0')}: ${u}` : u}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-stone-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
+                  <SearchableSelect
+                    value={selectedUnit}
+                    onChange={(val) => setSelectedUnit(val)}
+                    searchPlaceholder="Gõ tên Tổ dân phố, trường học, chi đoàn để lọc nhanh..."
+                    options={getUnitsForGroup().map((u, idx) => ({
+                      value: u,
+                      label: unitGroup === 'tdp' ? `TDP ${(idx + 1).toString().padStart(2, '0')}: ${u}` : u
+                    }))}
+                  />
                 </div>
 
                 {selectedUnit.toLowerCase().includes('khác') && (
@@ -637,13 +656,10 @@ export default function StorySubmitForm() {
                     {body.trim() ? `${body.trim().split(/\s+/).filter(Boolean).length} từ` : '0 từ'}
                   </span>
                 </div>
-                <textarea
-                  rows={8}
-                  required
-                  placeholder="Viết lại diễn biến câu chuyện, cảm nghĩ hoặc bài học rút ra..."
+                <RichTextEditor
                   value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm leading-relaxed focus:border-red-700 focus:ring-2 focus:ring-red-100 outline-none"
+                  onChange={(html) => setBody(html)}
+                  placeholder="Viết hoặc bôi đen copy cả nội dung + hình ảnh từ web/Word rồi dán (Ctrl+V) trực tiếp vào đây..."
                 />
               </div>
 
@@ -699,6 +715,56 @@ export default function StorySubmitForm() {
               </div>
             </div>
           </section>
+          </div>
+
+          {/* CỘT PHẢI: TÓM TẮT & HƯỚNG DẪN VIẾT BÀI (STICKY) */}
+          <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+            <div className="bg-gradient-to-br from-red-900 via-red-800 to-red-950 text-white rounded-3xl p-6 shadow-lg border border-amber-400/30 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center font-black">★</span>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Sổ tay biên tập</div>
+                  <h3 className="font-serif font-bold text-base text-white">Gợi ý viết bài hay</h3>
+                </div>
+              </div>
+              <ul className="space-y-2.5 text-xs text-amber-50/90 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-400 font-bold">•</span>
+                  <span>Nêu rõ tên nhân chứng, địa danh (Tổ dân phố, trường học, di tích tại Đà Lạt) và mốc thời gian.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-400 font-bold">•</span>
+                  <span>Kèm ít nhất 1–3 hình ảnh tư liệu hoặc ảnh hoạt động thực tế để bài viết sinh động.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-400 font-bold">•</span>
+                  <span>Có thể bấm <strong>Ctrl + V</strong> để dán ảnh trực tiếp vào khung tải ảnh.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="bg-[#FAF6F0] rounded-3xl p-5 border border-amber-200/80 space-y-3 text-xs">
+              <div className="font-serif font-bold text-stone-900 text-sm">Thông tin bài đang soạn</div>
+              <div className="space-y-2 text-stone-600">
+                <div className="flex justify-between gap-2">
+                  <span>Đơn vị:</span>
+                  <span className="font-bold text-red-800 text-right truncate max-w-[180px]">{finalUnitName}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Chuyên mục:</span>
+                  <span className="font-semibold text-stone-800 text-right">{CATEGORY_MAP[category]}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Số ảnh đính kèm:</span>
+                  <span className="font-bold text-stone-900">{images.length} / 8 ảnh</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span>Độ dài:</span>
+                  <span className="font-bold text-stone-900">{wordCount} từ (~{estimatedReadTime} phút)</span>
+                </div>
+              </div>
+            </div>
+          </aside>
 
         </form>
       )}
