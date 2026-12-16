@@ -171,19 +171,6 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
 
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      
-      {/* Banner thông báo trạng thái kiểm duyệt nếu bài chưa approved */}
-      {story.status === 'pending' && (
-        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-xs">
-          <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-xs leading-relaxed">
-            <strong className="block text-amber-950 font-bold text-sm mb-0.5">
-              Bài viết đang trong hàng đợi kiểm duyệt (Chế độ xem trước)
-            </strong>
-            Bài viết của bạn đã được tiếp nhận và lưu an toàn. Ban Biên tập Đoàn Phường Xuân Hương sẽ thẩm định tư liệu trước khi công bố rộng rãi trên website.
-          </div>
-        </div>
-      )}
 
       {story.status === 'rejected' && (
         <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-3 shadow-xs">
