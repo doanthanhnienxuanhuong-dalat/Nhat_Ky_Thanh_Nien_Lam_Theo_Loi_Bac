@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Volume2, VolumeX, Bookmark, Share2, ZoomIn, ZoomOut, Check } from 'lucide-react';
 import { toggleFavorite, getFavoriteIds } from '@/lib/storage';
 
@@ -13,20 +13,18 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
   const [isFav, setIsFav] = useState(false);
   const [fontSize, setFontSize] = useState(18); // Default font size in px
   const [copied, setCopied] = useState(false);
-  const audioRef = useState<{ current: HTMLAudioElement | null; cancelled: boolean }>({
-    current: null,
-    cancelled: false
-  })[0];
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const ttsStateRef = useRef<{ cancelled: boolean }>({ cancelled: false });
 
   useEffect(() => {
     const favs = getFavoriteIds();
     setIsFav(favs.includes(storyId));
 
     return () => {
-      audioRef.cancelled = true;
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
+      ttsStateRef.current.cancelled = true;
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current.src = '';
       }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -65,13 +63,13 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
     return chunks;
   };
 
-  // Điều khiển Giọng đọc Google Tiếng Việt
+  // Điều khiển Giọng đọc Google Tiếng Việt (qua <audio referrerPolicy="no-referrer">)
   const handleToggleSpeech = () => {
     if (isPlaying) {
-      audioRef.cancelled = true;
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
+      ttsStateRef.current.cancelled = true;
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current.src = '';
       }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -89,25 +87,35 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
     const chunks = splitTextForTTS(fullText);
     if (chunks.length === 0) return;
 
-    audioRef.cancelled = false;
+    ttsStateRef.current.cancelled = false;
     setIsPlaying(true);
 
     let idx = 0;
     const playNext = () => {
-      if (audioRef.cancelled || idx >= chunks.length) {
+      if (ttsStateRef.current.cancelled || idx >= chunks.length) {
         setIsPlaying(false);
         return;
       }
       const chunk = chunks[idx++];
       const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=vi&client=tw-ob`;
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = playNext;
-      audio.onerror = () => {
-        // Fallback sang Web Speech API nếu Google TTS bị chặn mạng
-        if ('speechSynthesis' in window && !audioRef.cancelled) {
+      const audioEl = audioElRef.current;
+      if (!audioEl) {
+        setIsPlaying(false);
+        return;
+      }
+      audioEl.src = url;
+      audioEl.onended = playNext;
+      audioEl.onerror = () => {
+        if ('speechSynthesis' in window && !ttsStateRef.current.cancelled) {
           const u = new SpeechSynthesisUtterance(chunk);
           u.lang = 'vi-VN';
+          u.rate = 0.95;
+          const voices = window.speechSynthesis.getVoices();
+          const viVoice =
+            voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('hoaimy')) ||
+            voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('google')) ||
+            voices.find((v) => v.lang.toLowerCase().includes('vi'));
+          if (viVoice) u.voice = viVoice;
           u.onend = playNext;
           u.onerror = () => setIsPlaying(false);
           window.speechSynthesis.speak(u);
@@ -115,8 +123,8 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
           setIsPlaying(false);
         }
       };
-      audio.play().catch(() => {
-        audio.onerror?.(new Event('error'));
+      audioEl.play().catch(() => {
+        audioEl.onerror?.(new Event('error'));
       });
     };
 
@@ -147,6 +155,7 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
 
   return (
     <div className="sticky top-24 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-md flex flex-wrap items-center justify-between gap-3 mb-8">
+      <audio ref={audioElRef} referrerPolicy="no-referrer" className="hidden" />
       
       {/* Nhóm Nghe đọc bằng giọng nói */}
       <div className="flex items-center gap-2">
