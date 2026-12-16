@@ -19,8 +19,8 @@ export function getSupabaseConfig(): SupabaseConfig {
   }
 
   return {
-    url: envUrl || 'https://placeholder.supabase.co',
-    anonKey: envKey || 'placeholder-anon-key'
+    url: envUrl || 'https://kkdtokkukihazazdgoaw.supabase.co',
+    anonKey: envKey || 'sb_publishable_O6sB4iCDp18xNsRvko20Gw_EyknauFj'
   };
 }
 
