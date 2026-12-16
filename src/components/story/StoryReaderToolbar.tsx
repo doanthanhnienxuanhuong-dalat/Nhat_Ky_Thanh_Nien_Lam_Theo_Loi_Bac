@@ -20,12 +20,14 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
     const favs = getFavoriteIds();
     setIsFav(favs.includes(storyId));
 
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
     return () => {
-      ttsStateRef.current.cancelled = true;
-      if (audioElRef.current) {
-        audioElRef.current.pause();
-        audioElRef.current.src = '';
-      }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -63,72 +65,43 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
     return chunks;
   };
 
-  // Điều khiển Giọng đọc Google Tiếng Việt (qua <audio referrerPolicy="no-referrer">)
+  // Điều khiển Web Speech API (Đọc to bằng tiếng Việt)
   const handleToggleSpeech = () => {
+    if (!('speechSynthesis' in window)) {
+      alert('Trình duyệt của bạn chưa hỗ trợ tính năng đọc giọng nói.');
+      return;
+    }
+
     if (isPlaying) {
-      ttsStateRef.current.cancelled = true;
-      if (audioElRef.current) {
-        audioElRef.current.pause();
-        audioElRef.current.src = '';
-      }
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      window.speechSynthesis.cancel();
       setIsPlaying(false);
       return;
     }
 
+    window.speechSynthesis.cancel();
     const plainText = storyContent
       .replace(/<[^>]*>/g, ' ')
       .replace(/[#*>-]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    const fullText = `${storyTitle}. ${plainText}`;
-    const chunks = splitTextForTTS(fullText);
-    if (chunks.length === 0) return;
+    const textToRead = `${storyTitle}. ${plainText}`;
+    const utterance = new SpeechSynthesisUtterance(textToRead);
+    utterance.lang = 'vi-VN';
+    utterance.rate = 1.0;
 
-    ttsStateRef.current.cancelled = false;
+    const voices = window.speechSynthesis.getVoices();
+    const viVoice =
+      voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('google')) ||
+      voices.find((v) => v.lang.toLowerCase().includes('vi'));
+    if (viVoice) {
+      utterance.voice = viVoice;
+    }
+
+    utterance.onend = () => setIsPlaying(false);
+    utterance.onerror = () => setIsPlaying(false);
+
+    window.speechSynthesis.speak(utterance);
     setIsPlaying(true);
-
-    let idx = 0;
-    const playNext = () => {
-      if (ttsStateRef.current.cancelled || idx >= chunks.length) {
-        setIsPlaying(false);
-        return;
-      }
-      const chunk = chunks[idx++];
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=vi&client=tw-ob`;
-      const audioEl = audioElRef.current;
-      if (!audioEl) {
-        setIsPlaying(false);
-        return;
-      }
-      audioEl.src = url;
-      audioEl.onended = playNext;
-      audioEl.onerror = () => {
-        if ('speechSynthesis' in window && !ttsStateRef.current.cancelled) {
-          const u = new SpeechSynthesisUtterance(chunk);
-          u.lang = 'vi-VN';
-          u.rate = 0.95;
-          const voices = window.speechSynthesis.getVoices();
-          const viVoice =
-            voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('hoaimy')) ||
-            voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('google')) ||
-            voices.find((v) => v.lang.toLowerCase().includes('vi'));
-          if (viVoice) u.voice = viVoice;
-          u.onend = playNext;
-          u.onerror = () => setIsPlaying(false);
-          window.speechSynthesis.speak(u);
-        } else {
-          setIsPlaying(false);
-        }
-      };
-      audioEl.play().catch(() => {
-        audioEl.onerror?.(new Event('error'));
-      });
-    };
-
-    playNext();
   };
 
   const handleToggleFav = () => {
