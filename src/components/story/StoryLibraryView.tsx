@@ -81,7 +81,7 @@ export default function StoryLibraryView() {
     }
 
     window.addEventListener('stories-changed', loadData);
-    syncStoriesFromSupabase().catch(() => {});
+    syncStoriesFromSupabase().then(loadData).catch(() => {});
     return () => window.removeEventListener('stories-changed', loadData);
   }, []);
 
