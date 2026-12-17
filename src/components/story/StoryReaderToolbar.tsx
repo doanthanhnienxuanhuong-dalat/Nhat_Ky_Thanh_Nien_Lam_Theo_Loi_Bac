@@ -79,20 +79,22 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
     }
 
     window.speechSynthesis.cancel();
-    const plainText = storyContent
-      .replace(/<[^>]*>/g, ' ')
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = storyContent || '';
+    const extracted = (tempDiv.textContent || tempDiv.innerText || '')
       .replace(/[#*>-]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    const textToRead = `${storyTitle}. ${plainText}`;
+    const textToRead = `${storyTitle}. ${extracted}`;
     const utterance = new SpeechSynthesisUtterance(textToRead);
     utterance.lang = 'vi-VN';
-    utterance.rate = 1.0;
+    utterance.rate = 0.95;
 
     const voices = window.speechSynthesis.getVoices();
     const viVoice =
-      voices.find((v) => v.lang.toLowerCase().includes('vi') && v.name.toLowerCase().includes('google')) ||
-      voices.find((v) => v.lang.toLowerCase().includes('vi'));
+      voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('google')) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('hoaimy')) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('vi'));
     if (viVoice) {
       utterance.voice = viVoice;
     }
