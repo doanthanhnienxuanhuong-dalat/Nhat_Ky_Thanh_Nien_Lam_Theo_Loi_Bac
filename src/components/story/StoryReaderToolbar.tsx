@@ -65,45 +65,73 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
     return chunks;
   };
 
-  // Điều khiển Web Speech API (Đọc to bằng tiếng Việt)
+  // Điều khiển Giọng đọc Tiếng Việt (ưu tiên Google Translate TTS, fallback Web Speech API)
   const handleToggleSpeech = () => {
-    if (!('speechSynthesis' in window)) {
-      alert('Trình duyệt của bạn chưa hỗ trợ tính năng đọc giọng nói.');
-      return;
-    }
-
     if (isPlaying) {
-      window.speechSynthesis.cancel();
+      ttsStateRef.current.cancelled = true;
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current.src = '';
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       setIsPlaying(false);
       return;
     }
 
-    window.speechSynthesis.cancel();
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = storyContent || '';
     const extracted = (tempDiv.textContent || tempDiv.innerText || '')
       .replace(/[#*>-]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    const textToRead = `${storyTitle}. ${extracted}`;
-    const utterance = new SpeechSynthesisUtterance(textToRead);
-    utterance.lang = 'vi-VN';
-    utterance.rate = 0.95;
+    const fullText = `${storyTitle}. ${extracted}`;
+    const chunks = splitTextForTTS(fullText);
+    if (chunks.length === 0) return;
 
-    const voices = window.speechSynthesis.getVoices();
-    const viVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('google')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('hoaimy')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('vi'));
-    if (viVoice) {
-      utterance.voice = viVoice;
-    }
-
-    utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
-
-    window.speechSynthesis.speak(utterance);
+    ttsStateRef.current.cancelled = false;
     setIsPlaying(true);
+
+    let idx = 0;
+    const playNext = () => {
+      if (ttsStateRef.current.cancelled || idx >= chunks.length) {
+        setIsPlaying(false);
+        return;
+      }
+      const chunk = chunks[idx++];
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=vi&client=tw-ob`;
+      const audioEl = audioElRef.current;
+      if (!audioEl) {
+        setIsPlaying(false);
+        return;
+      }
+      audioEl.src = url;
+      audioEl.onended = playNext;
+      audioEl.onerror = () => {
+        if ('speechSynthesis' in window && !ttsStateRef.current.cancelled) {
+          const u = new SpeechSynthesisUtterance(chunk);
+          u.lang = 'vi-VN';
+          u.rate = 0.95;
+          const voices = window.speechSynthesis.getVoices();
+          const viVoice =
+            voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('google')) ||
+            voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('hoaimy')) ||
+            voices.find((v) => v.lang.toLowerCase().startsWith('vi'));
+          if (viVoice) u.voice = viVoice;
+          u.onend = playNext;
+          u.onerror = () => setIsPlaying(false);
+          window.speechSynthesis.speak(u);
+        } else {
+          setIsPlaying(false);
+        }
+      };
+      audioEl.play().catch(() => {
+        audioEl.onerror?.(new Event('error'));
+      });
+    };
+
+    playNext();
   };
 
   const handleToggleFav = () => {
@@ -112,11 +140,15 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
   };
 
   const handleChangeFontSize = (delta: number) => {
-    const next = Math.min(26, Math.max(15, fontSize + delta));
+    const next = Math.min(28, Math.max(14, fontSize + delta));
     setFontSize(next);
     const contentEl = document.getElementById('story-body-content');
     if (contentEl) {
       contentEl.style.fontSize = `${next}px`;
+      contentEl.style.lineHeight = '1.75';
+      contentEl.querySelectorAll('p, li, blockquote, span, div').forEach((el) => {
+        (el as HTMLElement).style.fontSize = `${next}px`;
+      });
     }
   };
 
