@@ -71,6 +71,7 @@ export const SCHOOL_UNITS: string[] = [
   'THCS Quang Trung',
   'THCS Nguyễn Du',
   'THCS Phan Chu Trinh',
+  'TH&THCS Xuân Hương',
   'Trường Tiểu học Lê Qúy Đôn',
   'Trường Tiểu học Đoàn Thị Điểm',
   'Trường Tiểu học Hùng Vương',
