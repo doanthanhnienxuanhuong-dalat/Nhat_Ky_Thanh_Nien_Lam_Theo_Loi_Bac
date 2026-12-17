@@ -229,25 +229,7 @@ export async function login(
   // Băm mật khẩu người dùng vừa nhập
   const inputHash = await hashPassword(cleanPass);
 
-  // 0a. Nếu Admin đã đổi mật khẩu cục bộ trên trình duyệt này, ưu tiên kiểm tra trước
-  const localCustomAdminHash =
-    typeof window !== 'undefined' ? localStorage.getItem('dtn_xh_admin_custom_hash') : null;
-  if (
-    localCustomAdminHash &&
-    (cleanUser === 'admin' || cleanUser === 'bientap@xuanhuong.dalat.vn') &&
-    inputHash === localCustomAdminHash
-  ) {
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem('dtn_auth_failed_count');
-      sessionStorage.removeItem('dtn_auth_locked_until');
-      const safeUser: UserAccount = { ...ADMIN_ACCOUNT, passwordHash: '' };
-      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(safeUser));
-      window.dispatchEvent(new Event('auth-changed'));
-    }
-    return { success: true, user: ADMIN_ACCOUNT, message: 'Đăng nhập thành công với quyền Quản trị Ban Biên tập!' };
-  }
-
-  // 0b. XÁC THỰC QUA SUPABASE AUTH (CHUẨN ENTERPRISE KHI ĐÃ BẬT RLS AUTHENTICATED)
+  // 0a. XÁC THỰC QUA SUPABASE AUTH TRƯỚC (ĐỂ LẤY TOKEN CHO RLS AUTHENTICATED)
   if (isSupabaseConfigured()) {
     try {
       const client = getSupabase();
@@ -272,8 +254,26 @@ export async function login(
         return { success: true, user: ADMIN_ACCOUNT, message: 'Đăng nhập thành công qua Supabase Auth!' };
       }
     } catch {
-      // Fallback sang kiểm tra bảng accounts / cục bộ nếu chưa tạo user trên Supabase Auth
+      // Fallback sang kiểm tra cục bộ nếu chưa tạo user trên Supabase Auth
     }
+  }
+
+  // 0b. Nếu Admin đã đổi mật khẩu cục bộ trên trình duyệt này
+  const localCustomAdminHash =
+    typeof window !== 'undefined' ? localStorage.getItem('dtn_xh_admin_custom_hash') : null;
+  if (
+    localCustomAdminHash &&
+    (cleanUser === 'admin' || cleanUser === 'bientap@xuanhuong.dalat.vn') &&
+    inputHash === localCustomAdminHash
+  ) {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('dtn_auth_failed_count');
+      sessionStorage.removeItem('dtn_auth_locked_until');
+      const safeUser: UserAccount = { ...ADMIN_ACCOUNT, passwordHash: '' };
+      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(safeUser));
+      window.dispatchEvent(new Event('auth-changed'));
+    }
+    return { success: true, user: ADMIN_ACCOUNT, message: 'Đăng nhập thành công với quyền Quản trị Ban Biên tập!' };
   }
 
   // 0. XÁC THỰC QUA ĐÁM MÂY SUPABASE (NẾU ĐÃ KẾT NỐI VÀ CÓ BẢNG ACCOUNTS)
