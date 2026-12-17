@@ -11,7 +11,7 @@ import {
 } from '@/lib/storage';
 import { login, changeAdminPassword } from '@/lib/auth';
 import { getUnitBadge } from '@/lib/units';
-import { saveStoryToSupabase, deleteStoryFromSupabase } from '@/lib/supabase';
+import { saveStoryToSupabase, deleteStoryFromSupabase, getLastSupabaseError } from '@/lib/supabase';
 import { renderStoryContent } from '@/lib/renderContent';
 import { withBase, formatDate, resolveImageUrl } from '@/lib/utils';
 import { 
@@ -247,7 +247,8 @@ export default function AdminModerationQueue() {
       setReviewStory(null);
     }
     if (!synced) {
-      showToast(`⚠️ Đã duyệt cục bộ nhưng chưa lưu được lên Supabase! Hãy đăng xuất và đăng nhập lại Admin.`);
+      const errDetail = getLastSupabaseError();
+      showToast(`⚠️ Chưa lưu được lên Supabase: ${errDetail || 'Hãy đăng xuất và đăng nhập lại Admin.'}`);
     } else {
       showToast(`✓ Đã duyệt và xuất bản: "${title}"`);
     }

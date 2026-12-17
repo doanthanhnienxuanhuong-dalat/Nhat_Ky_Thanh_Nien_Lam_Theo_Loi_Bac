@@ -142,11 +142,17 @@ CREATE POLICY "Public upload story images" ON storage.objects
   FOR INSERT WITH CHECK (bucket_id = 'story-images');
 `;
 
+let _lastSupabaseError = '';
+export function getLastSupabaseError(): string {
+  return _lastSupabaseError;
+}
+
 /**
  * Lưu hoặc đồng bộ một Story lên Supabase
  */
 export async function saveStoryToSupabase(story: Story): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
+  _lastSupabaseError = '';
   try {
     const client = getSupabase();
     const { error } = await client.from('stories').upsert({
@@ -183,6 +189,7 @@ export async function saveStoryToSupabase(story: Story): Promise<boolean> {
       updated_at: new Date().toISOString(),
     });
     if (error) {
+      _lastSupabaseError = error.message;
       console.warn('Lỗi Supabase upsert story:', error.message);
       return false;
     }
