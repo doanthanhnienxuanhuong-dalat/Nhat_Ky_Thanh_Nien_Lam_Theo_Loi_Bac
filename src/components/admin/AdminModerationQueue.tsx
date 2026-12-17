@@ -238,14 +238,19 @@ export default function AdminModerationQueue() {
       return;
     }
     const updated = getAllStories().find((s) => s.id === id);
+    let synced = true;
     if (updated) {
-      await saveStoryToSupabase(updated);
+      synced = await saveStoryToSupabase(updated);
     }
     loadData();
     if (reviewStory && reviewStory.id === id) {
       setReviewStory(null);
     }
-    showToast(`✓ Đã duyệt và xuất bản: "${title}"`);
+    if (!synced) {
+      showToast(`⚠️ Đã duyệt cục bộ nhưng chưa lưu được lên Supabase! Hãy đăng xuất và đăng nhập lại Admin.`);
+    } else {
+      showToast(`✓ Đã duyệt và xuất bản: "${title}"`);
+    }
   };
 
   const handleReject = async (id: string, title: string) => {
