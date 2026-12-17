@@ -1,14 +1,20 @@
 {
-  "name": "Ký Ức Lịch Sử Việt Nam",
-  "short_name": "Ký Ức Việt",
-  "description": "Nền tảng lưu giữ và truyền lửa những câu chuyện lịch sử Việt Nam",
+  "name": "Nhật Ký Thanh Niên Làm Theo Lời Bác",
+  "short_name": "Nhật Ký Làm Theo Lời Bác",
+  "description": "Đoàn TNCS Hồ Chí Minh Phường Xuân Hương — Đà Lạt",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FAF7F2",
+  "background_color": "#FAF6F0",
   "theme_color": "#991B1B",
   "orientation": "portrait",
   "icons": [
+    {
+      "src": "./images/thoi-hoa-lua/logo-doan.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    },
     {
       "src": "./favicon.svg",
       "sizes": "any",
@@ -16,4 +22,3 @@
     }
   ]
 }
-
