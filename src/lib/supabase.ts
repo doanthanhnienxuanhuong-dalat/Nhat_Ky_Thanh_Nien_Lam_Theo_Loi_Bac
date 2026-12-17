@@ -110,7 +110,7 @@ CREATE POLICY "Public read approved stories" ON public.stories
 
 DROP POLICY IF EXISTS "Public insert new stories" ON public.stories;
 CREATE POLICY "Public insert new stories" ON public.stories
-  FOR INSERT WITH CHECK (status IN ('pending', 'draft'));
+  FOR INSERT WITH CHECK (status IN ('pending', 'draft') OR auth.role() = 'authenticated');
 
 DROP POLICY IF EXISTS "Public update stories" ON public.stories;
 CREATE POLICY "Authenticated admin update stories" ON public.stories
@@ -155,7 +155,7 @@ export async function saveStoryToSupabase(story: Story): Promise<boolean> {
   _lastSupabaseError = '';
   try {
     const client = getSupabase();
-    const { error } = await client.from('stories').upsert({
+    const payload = {
       id: story.id,
       slug: story.slug,
       title: story.title,
@@ -187,7 +187,21 @@ export async function saveStoryToSupabase(story: Story): Promise<boolean> {
       published_at: story.published_at || null,
       created_at: story.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    });
+    };
+
+    if (story.status === 'approved' || story.status === 'rejected') {
+      const { data: updatedRows, error: updateErr } = await client
+        .from('stories')
+        .update(payload)
+        .eq('id', story.id)
+        .select('id');
+
+      if (!updateErr && updatedRows && updatedRows.length > 0) {
+        return true;
+      }
+    }
+
+    const { error } = await client.from('stories').upsert(payload);
     if (error) {
       _lastSupabaseError = error.message;
       console.warn('Lỗi Supabase upsert story:', error.message);
