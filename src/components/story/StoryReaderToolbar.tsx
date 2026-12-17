@@ -1,6 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { Volume2, VolumeX, Bookmark, Share2, ZoomIn, ZoomOut, Check } from 'lucide-react';
-import { toggleFavorite, getFavoriteIds } from '@/lib/storage';
+import { useEffect, useRef, useState } from 'react';
+import { Bookmark, BookOpen, Check, Pause, Play, Share2, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  clearStoryReadingProgress,
+  getFavoriteIds,
+  getReaderFontSize,
+  getStoryReadingProgress,
+  setReaderFontSize,
+  setStoryReadingProgress,
+  toggleFavorite
+} from '@/lib/storage';
 
 interface Props {
   storyId: string;
@@ -10,212 +18,286 @@ interface Props {
 
 export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }: Props) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [isFav, setIsFav] = useState(false);
-  const [fontSize, setFontSize] = useState(18); // Default font size in px
+  const [fontSize, setFontSize] = useState(18);
   const [copied, setCopied] = useState(false);
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
-  const ttsStateRef = useRef<{ cancelled: boolean }>({ cancelled: false });
+  const [statusMessage, setStatusMessage] = useState('');
+  const [readProgress, setReadProgress] = useState(0);
+  const [savedProgress, setSavedProgress] = useState<number | null>(null);
+  const speechRunIdRef = useRef(0);
+  const progressRef = useRef(0);
+  const hasProgressUpdateRef = useRef(false);
 
   useEffect(() => {
-    const favs = getFavoriteIds();
-    setIsFav(favs.includes(storyId));
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.getVoices();
-      };
-    }
+    setIsFav(getFavoriteIds().includes(storyId));
 
     return () => {
+      speechRunIdRef.current += 1;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, [storyId]);
 
-  // Chia văn bản thành các đoạn ~180 ký tự để Google TTS đọc mượt mà
-  const splitTextForTTS = (text: string): string[] => {
-    const sentences = text.split(/(?<=[.!?。\n])\s+/);
-    const chunks: string[] = [];
-    let current = '';
-    for (const s of sentences) {
-      if ((current + ' ' + s).trim().length <= 180) {
-        current = (current + ' ' + s).trim();
-      } else {
-        if (current) chunks.push(current);
-        if (s.length <= 180) {
-          current = s;
-        } else {
-          const words = s.split(' ');
-          let part = '';
-          for (const w of words) {
-            if ((part + ' ' + w).trim().length <= 180) {
-              part = (part + ' ' + w).trim();
-            } else {
-              if (part) chunks.push(part);
-              part = w;
-            }
-          }
-          current = part;
-        }
-      }
-    }
-    if (current) chunks.push(current);
-    return chunks;
-  };
+  useEffect(() => {
+    const storedProgress = getStoryReadingProgress(storyId);
+    setSavedProgress(storedProgress !== null && storedProgress >= 0.02 && storedProgress < 0.95 ? storedProgress : null);
+    progressRef.current = 0;
+    hasProgressUpdateRef.current = false;
 
-  // Điều khiển Giọng đọc Tiếng Việt (ưu tiên Google Translate TTS, fallback Web Speech API)
+    const savedFontSize = getReaderFontSize();
+    setFontSize(savedFontSize);
+    const contentEl = document.getElementById('story-body-content');
+    if (contentEl) {
+      contentEl.style.fontSize = `${savedFontSize}px`;
+      contentEl.style.lineHeight = '1.75';
+    }
+
+    let saveTimer: number | undefined;
+    const persistProgress = () => {
+      if (!hasProgressUpdateRef.current) return;
+      if (progressRef.current >= 0.95) {
+        clearStoryReadingProgress(storyId);
+      } else {
+        setStoryReadingProgress(storyId, progressRef.current);
+      }
+    };
+    const updateProgress = () => {
+      const article = document.getElementById('story-body-content');
+      if (!article) return;
+      const articleTop = article.getBoundingClientRect().top + window.scrollY;
+      const scrollableHeight = article.scrollHeight - window.innerHeight;
+      const progress = scrollableHeight > 0
+        ? Math.max(0, Math.min(1, (window.scrollY - articleTop) / scrollableHeight))
+        : 0;
+      progressRef.current = progress;
+      hasProgressUpdateRef.current = true;
+      setReadProgress(Math.round(progress * 100));
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(persistProgress, 500);
+    };
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('pagehide', persistProgress);
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('pagehide', persistProgress);
+      window.clearTimeout(saveTimer);
+      persistProgress();
+    };
+  }, [storyId]);
+
   const handleToggleSpeech = () => {
-    if (isPlaying) {
-      ttsStateRef.current.cancelled = true;
-      if (audioElRef.current) {
-        audioElRef.current.pause();
-        audioElRef.current.src = '';
-      }
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setIsPlaying(false);
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      setStatusMessage('Trình duyệt này chưa hỗ trợ chức năng đọc bài.');
       return;
     }
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = storyContent || '';
-    const extracted = (tempDiv.textContent || tempDiv.innerText || '')
-      .replace(/[#*>-]/g, ' ')
+    if (isPlaying) {
+      if (isPaused) {
+        window.speechSynthesis.resume();
+        setIsPaused(false);
+      } else {
+        window.speechSynthesis.pause();
+        setIsPaused(true);
+      }
+      return;
+    }
+
+    const parsedContent = new DOMParser().parseFromString(storyContent || '', 'text/html');
+    const extracted = (parsedContent.body.textContent || '')
+      .replace(/(?:^|\s)#{1,6}\s/g, ' ')
+      .replace(/(?:^|\s)>\s/g, ' ')
+      .replace(/\[([^\]]+)\]\((?:https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/[*_~`]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    const fullText = `${storyTitle}. ${extracted}`;
-    const chunks = splitTextForTTS(fullText);
-    if (chunks.length === 0) return;
+    const fullText = [storyTitle, extracted].filter(Boolean).join('. ');
+    const sentences = fullText.match(/[^.!?。！？]+[.!?。！？]?/g) || [];
+    const chunks: string[] = [];
+    let currentChunk = '';
 
-    ttsStateRef.current.cancelled = false;
-    setIsPlaying(true);
-
-    let idx = 0;
-    const playNext = () => {
-      if (ttsStateRef.current.cancelled || idx >= chunks.length) {
-        setIsPlaying(false);
-        return;
-      }
-      const chunk = chunks[idx++];
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=vi&client=tw-ob`;
-      const audioEl = audioElRef.current;
-      if (!audioEl) {
-        setIsPlaying(false);
-        return;
-      }
-      audioEl.src = url;
-      audioEl.onended = playNext;
-      audioEl.onerror = () => {
-        if ('speechSynthesis' in window && !ttsStateRef.current.cancelled) {
-          const u = new SpeechSynthesisUtterance(chunk);
-          u.lang = 'vi-VN';
-          u.rate = 0.95;
-          const voices = window.speechSynthesis.getVoices();
-          const viVoice =
-            voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('google')) ||
-            voices.find((v) => v.lang.toLowerCase().startsWith('vi') && v.name.toLowerCase().includes('hoaimy')) ||
-            voices.find((v) => v.lang.toLowerCase().startsWith('vi'));
-          if (viVoice) u.voice = viVoice;
-          u.onend = playNext;
-          u.onerror = () => setIsPlaying(false);
-          window.speechSynthesis.speak(u);
+    for (const sentence of sentences) {
+      for (const word of sentence.trim().split(/\s+/)) {
+        if (!word) continue;
+        if (currentChunk && `${currentChunk} ${word}`.length > 180) {
+          chunks.push(currentChunk);
+          currentChunk = word;
         } else {
-          setIsPlaying(false);
+          currentChunk = currentChunk ? `${currentChunk} ${word}` : word;
         }
+      }
+    }
+    if (currentChunk) chunks.push(currentChunk);
+
+    if (chunks.length === 0) {
+      setStatusMessage('Bài viết chưa có nội dung để đọc.');
+      return;
+    }
+
+    setStatusMessage('');
+    setIsPlaying(true);
+    setIsPaused(false);
+    const runId = ++speechRunIdRef.current;
+    let chunkIndex = 0;
+
+    const speakNextChunk = () => {
+      if (runId !== speechRunIdRef.current) return;
+      if (chunkIndex >= chunks.length) {
+        setIsPlaying(false);
+        setIsPaused(false);
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex++]);
+      utterance.lang = 'vi-VN';
+      utterance.rate = 0.95;
+      const vietnameseVoice = window.speechSynthesis
+        .getVoices()
+        .find((voice) => voice.lang.toLowerCase().startsWith('vi'));
+      if (vietnameseVoice) utterance.voice = vietnameseVoice;
+      utterance.onend = speakNextChunk;
+      utterance.onerror = (event) => {
+        if (runId !== speechRunIdRef.current || event.error === 'canceled' || event.error === 'interrupted') return;
+        setIsPlaying(false);
+        setIsPaused(false);
+        setStatusMessage('Không thể phát giọng đọc. Vui lòng thử lại.');
       };
-      audioEl.play().catch(() => {
-        audioEl.onerror?.(new Event('error'));
-      });
+      window.speechSynthesis.speak(utterance);
     };
 
-    playNext();
+    speakNextChunk();
+  };
+
+  const handleStopSpeech = () => {
+    speechRunIdRef.current += 1;
+    window.speechSynthesis.cancel();
+    setIsPlaying(false);
+    setIsPaused(false);
   };
 
   const handleToggleFav = () => {
-    const state = toggleFavorite(storyId);
-    setIsFav(state);
+    setIsFav(toggleFavorite(storyId));
   };
 
   const handleChangeFontSize = (delta: number) => {
     const next = Math.min(28, Math.max(14, fontSize + delta));
     setFontSize(next);
+    setReaderFontSize(next);
     const contentEl = document.getElementById('story-body-content');
     if (contentEl) {
       contentEl.style.fontSize = `${next}px`;
       contentEl.style.lineHeight = '1.75';
-      contentEl.querySelectorAll('p, li, blockquote, span, div').forEach((el) => {
-        (el as HTMLElement).style.fontSize = `${next}px`;
-      });
     }
+  };
+
+  const handleResumeReading = () => {
+    const article = document.getElementById('story-body-content');
+    if (!article || savedProgress === null) return;
+    const articleTop = article.getBoundingClientRect().top + window.scrollY;
+    const scrollableHeight = Math.max(0, article.scrollHeight - window.innerHeight);
+    progressRef.current = savedProgress;
+    hasProgressUpdateRef.current = true;
+    window.scrollTo({
+      top: articleTop + savedProgress * scrollableHeight,
+      behavior: 'smooth'
+    });
+    setSavedProgress(null);
   };
 
   const handleShare = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 2500);
+        })
+        .catch(() => setStatusMessage('Không thể sao chép liên kết trên thiết bị này.'));
+    } else {
+      setStatusMessage('Trình duyệt này chưa hỗ trợ sao chép liên kết.');
     }
   };
 
   return (
+    <>
+    <div className="fixed top-0 left-0 right-0 z-50 h-1 bg-transparent pointer-events-none" aria-label={`Tiến độ đọc ${readProgress}%`}>
+      <div
+        className="h-full bg-gradient-to-r from-red-700 via-amber-500 to-red-700 transition-all duration-150"
+        style={{ width: `${readProgress}%` }}
+      />
+    </div>
     <div className="sticky top-24 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-md flex flex-wrap items-center justify-between gap-3 mb-8">
-      <audio ref={audioElRef} referrerPolicy="no-referrer" className="hidden" />
-      
-      {/* Nhóm Nghe đọc bằng giọng nói */}
       <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={handleToggleSpeech}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-            isPlaying 
-              ? 'bg-redflag-700 text-white animate-pulse' 
+            isPlaying
+              ? 'bg-amber-100 text-amber-900 border border-amber-300'
               : 'bg-doan-50 hover:bg-doan-100 text-doan-900 border border-doan-200'
           }`}
-          title="Đọc to nội dung bằng Web Speech API"
+          aria-label={isPlaying ? (isPaused ? 'Tiếp tục đọc bài' : 'Tạm dừng đọc bài') : 'Nghe đọc bài'}
         >
-          {isPlaying ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-doan-700" />}
-          <span>{isPlaying ? 'Dừng đọc' : 'Nghe đọc bài'}</span>
+          {isPlaying ? (isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />) : <Volume2 className="w-4 h-4 text-doan-700" />}
+          <span>{isPlaying ? (isPaused ? 'Tiếp tục' : 'Tạm dừng') : 'Nghe đọc bài'}</span>
         </button>
+        {isPlaying && (
+          <button
+            type="button"
+            onClick={handleStopSpeech}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700"
+            aria-label="Dừng đọc bài"
+          >
+            <VolumeX className="w-4 h-4" />
+            <span>Dừng</span>
+          </button>
+        )}
       </div>
 
-      {/* Nhóm chỉnh cỡ chữ (A- / A+) */}
-      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Điều chỉnh cỡ chữ">
         <button
-          onClick={() => handleChangeFontSize(-1)}
-          className="p-1.5 rounded-lg hover:bg-white text-slate-700 transition-colors"
+          type="button"
+          onClick={() => handleChangeFontSize(-2)}
+          disabled={fontSize <= 14}
+          className="px-2.5 py-1.5 rounded-lg hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 font-bold text-xs transition-colors"
           title="Giảm cỡ chữ"
+          aria-label="Giảm cỡ chữ"
         >
-          <ZoomOut className="w-4 h-4" />
+          A-
         </button>
-        <span className="text-xs font-bold text-slate-600 px-2 select-none">
+        <span className="text-[11px] font-bold text-slate-500 px-1 min-w-[36px] text-center" aria-live="polite">
           {fontSize}px
         </span>
         <button
-          onClick={() => handleChangeFontSize(1)}
-          className="p-1.5 rounded-lg hover:bg-white text-slate-700 transition-colors"
+          type="button"
+          onClick={() => handleChangeFontSize(2)}
+          disabled={fontSize >= 28}
+          className="px-2.5 py-1.5 rounded-lg hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 font-bold text-xs transition-colors"
           title="Tăng cỡ chữ"
+          aria-label="Tăng cỡ chữ"
         >
-          <ZoomIn className="w-4 h-4" />
+          A+
         </button>
       </div>
 
-      {/* Nhóm Yêu thích & Chia sẻ */}
       <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={handleToggleFav}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
-            isFav 
-              ? 'bg-redflag-50 border-redflag-300 text-redflag-700' 
+            isFav
+              ? 'bg-redflag-50 border-redflag-300 text-redflag-700'
               : 'border-slate-200 hover:bg-slate-50 text-slate-700'
           }`}
+          aria-pressed={isFav}
         >
           <Bookmark className={`w-4 h-4 ${isFav ? 'fill-redflag-600 text-redflag-600' : ''}`} />
           <span>{isFav ? 'Đã lưu' : 'Lưu lại'}</span>
         </button>
 
         <button
+          type="button"
           onClick={handleShare}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700 transition-all"
         >
@@ -224,7 +306,26 @@ export default function StoryReaderToolbar({ storyId, storyTitle, storyContent }
         </button>
       </div>
 
+      {statusMessage && (
+        <p className="w-full text-xs text-amber-800" role="status">{statusMessage}</p>
+      )}
+      {savedProgress !== null && (
+        <div className="w-full flex items-center justify-between gap-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2">
+          <span className="text-xs text-amber-950">
+            Bạn đã đọc đến {Math.round(savedProgress * 100)}% bài viết.
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button type="button" onClick={handleResumeReading} className="inline-flex items-center gap-1.5 text-xs font-bold text-red-800 hover:text-red-950">
+              <BookOpen className="w-3.5 h-3.5" />
+              Đọc tiếp
+            </button>
+            <button type="button" onClick={() => setSavedProgress(null)} className="p-1 text-slate-500 hover:text-slate-900" aria-label="Đóng gợi ý đọc tiếp">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
+    </>
   );
 }
-

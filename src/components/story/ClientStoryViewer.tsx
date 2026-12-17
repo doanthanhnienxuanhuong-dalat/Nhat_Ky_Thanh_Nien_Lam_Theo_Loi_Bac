@@ -23,18 +23,6 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
   const [loading, setLoading] = useState(true);
   const [canPreviewUnpublished, setCanPreviewUnpublished] = useState(false);
   const [viewsCount, setViewsCount] = useState<number>(0);
-  const [readProgress, setReadProgress] = useState<number>(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight > 0) {
-        setReadProgress(Math.min(100, Math.max(0, Math.round((window.scrollY / docHeight) * 100))));
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   useEffect(() => {
     if (story?.id) {
@@ -184,14 +172,6 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
         </div>
       )}
 
-      {/* Thanh tiến độ đọc bài trên đầu trang */}
-      <div className="fixed top-0 left-0 right-0 z-50 h-1 bg-transparent pointer-events-none">
-        <div
-          className="h-full bg-gradient-to-r from-red-700 via-amber-500 to-red-700 transition-all duration-150"
-          style={{ width: `${readProgress}%` }}
-        />
-      </div>
-
       {/* Breadcrumb điều hướng */}
       <nav className="flex items-center gap-2 text-xs text-slate-500 mb-6">
         <a href={withBase('/')} className="hover:text-red-700 font-medium">Trang chủ</a>
@@ -291,7 +271,7 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
       />
 
       {/* Nội dung bài viết */}
-      <div className="prose max-w-none text-slate-800 leading-relaxed font-serif text-[18px] transition-all">
+      <div id="story-body-content" className="prose max-w-none text-slate-800 leading-relaxed font-serif text-[18px] transition-all">
         <div dangerouslySetInnerHTML={{ __html: renderStoryContent(story.body) }} />
       </div>
 

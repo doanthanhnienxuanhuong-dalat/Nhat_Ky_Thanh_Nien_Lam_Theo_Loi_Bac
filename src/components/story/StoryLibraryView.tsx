@@ -8,12 +8,7 @@ import {
   Check,
   BookMarked,
   Sparkles,
-  Compass,
-  Heart,
-  Flag,
   RotateCcw,
-  Layers,
-  Flame,
   SlidersHorizontal,
   X
 } from 'lucide-react';
@@ -26,16 +21,6 @@ function removeTones(str: string): string {
     .replace(/Đ/g, 'D')
     .toLowerCase();
 }
-
-const CATEGORY_OPTIONS = [
-  { id: 'all', label: 'Tất cả chuyên mục', icon: Layers },
-  { id: 'hoc-tap-bac', label: 'Học tập & Làm theo lời Bác', icon: Heart },
-  { id: 'dia-chi-do', label: 'Địa chỉ Đỏ & Di tích Đà Lạt', icon: Compass },
-  { id: 'phong-trao-doan', label: 'Tuổi trẻ Phường Xuân Hương', icon: Flame },
-  { id: 'thanh-nien-xung-phong', label: 'Thanh niên Xung phong & Tiên phong', icon: Flag },
-  { id: 'tinh-nguyen', label: 'Những lá thư thời hoa lửa', icon: BookOpen },
-  { id: 'bien-dao', label: 'Bảo vệ chủ quyền Biển đảo', icon: Compass }
-];
 
 const UNIT_OPTIONS = [
   { id: 'all', label: 'Tất cả các khối đơn vị' },
@@ -50,6 +35,8 @@ const UNIT_OPTIONS = [
 export default function StoryLibraryView() {
   const [keyword, setKeyword] = useState('');
   const [selectedCat, setSelectedCat] = useState('all');
+  const [selectedProvince, setSelectedProvince] = useState('all');
+  const [selectedYear, setSelectedYear] = useState('all');
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedUnitName, setSelectedUnitName] = useState('');
   const [selectedUnitType, setSelectedUnitType] = useState<'all' | 'tdp' | 'school' | 'teacher' | 'military' | 'business' | 'citizen'>('all');
@@ -72,6 +59,10 @@ export default function StoryLibraryView() {
       if (urlParams.get('fav') === 'true') setFilterFavOnly(true);
       const catParam = urlParams.get('cat');
       if (catParam) setSelectedCat(catParam);
+      const provinceParam = urlParams.get('province');
+      if (provinceParam) setSelectedProvince(provinceParam);
+      const yearParam = urlParams.get('year');
+      if (yearParam) setSelectedYear(yearParam);
       const periodParam = urlParams.get('period');
       if (periodParam) setSelectedPeriod(periodParam);
       const unitParam = urlParams.get('unit');
@@ -87,16 +78,47 @@ export default function StoryLibraryView() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [keyword, selectedCat, selectedPeriod, selectedUnitName, selectedUnitType, filterFavOnly]);
+  }, [keyword, selectedCat, selectedProvince, selectedYear, selectedPeriod, selectedUnitName, selectedUnitType, filterFavOnly]);
+
+  const categoryOptions = useMemo(() => {
+    const categories = new Map<string, string>();
+    for (const story of stories) {
+      if (story.category_id && story.category_name) {
+        categories.set(story.category_id, story.category_name);
+      }
+    }
+    return [
+      { id: 'all', label: 'Tất cả chuyên mục' },
+      ...Array.from(categories, ([id, label]) => ({ id, label }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'vi'))
+    ];
+  }, [stories]);
+
+  const provinceOptions = useMemo(
+    () => Array.from(new Set(stories.map((story) => story.province_name.trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'vi')),
+    [stories]
+  );
+
+  const yearOptions = useMemo(
+    () => Array.from(new Set(stories
+      .map((story) => story.event_year)
+      .filter((year): year is number => typeof year === 'number' && Number.isFinite(year))))
+      .sort((a, b) => b - a),
+    [stories]
+  );
 
   const filteredStories = useMemo(() => {
     const cleanKey = removeTones(keyword.trim());
     const cleanUnitParam = removeTones(selectedUnitName.trim());
+    const cleanProvince = removeTones(selectedProvince);
     const favIds = filterFavOnly ? getFavoriteStoryIds() : [];
 
     return stories.filter((s) => {
       if (filterFavOnly && !favIds.includes(s.id)) return false;
       if (selectedCat !== 'all' && s.category_id !== selectedCat) return false;
+      if (selectedProvince !== 'all' && removeTones(s.province_name) !== cleanProvince) return false;
+      if (selectedYear !== 'all' && String(s.event_year ?? '') !== selectedYear) return false;
       if (selectedPeriod !== 'all' && s.period !== selectedPeriod) return false;
       if (cleanUnitParam) {
         const u = removeTones(s.contributor_unit || s.to_dan_pho || '');
@@ -111,18 +133,25 @@ export default function StoryLibraryView() {
         }
       }
       if (cleanKey) {
-        const title = removeTones(s.title);
-        const narrator = removeTones(s.narrator_name);
-        const unit = removeTones(s.contributor_unit || s.to_dan_pho || '');
-        const summary = removeTones(s.summary);
-        return title.includes(cleanKey) || narrator.includes(cleanKey) || unit.includes(cleanKey) || summary.includes(cleanKey);
+        const searchableFields = [
+          s.title,
+          s.narrator_name,
+          s.contributor_unit || s.to_dan_pho || '',
+          s.summary,
+          s.category_name,
+          s.province_name,
+          String(s.event_year ?? '')
+        ];
+        return searchableFields.some((field) => removeTones(field).includes(cleanKey));
       }
       return true;
     });
-  }, [stories, keyword, selectedCat, selectedPeriod, selectedUnitName, selectedUnitType, filterFavOnly]);
+  }, [stories, keyword, selectedCat, selectedProvince, selectedYear, selectedPeriod, selectedUnitName, selectedUnitType, filterFavOnly]);
 
   const resetFilters = () => {
     setSelectedCat('all');
+    setSelectedProvince('all');
+    setSelectedYear('all');
     setSelectedPeriod('all');
     setSelectedUnitName('');
     setSelectedUnitType('all');
@@ -130,7 +159,7 @@ export default function StoryLibraryView() {
     setFilterFavOnly(false);
   };
 
-  const hasActiveFilter = selectedCat !== 'all' || selectedPeriod !== 'all' || selectedUnitName.trim() !== '' || selectedUnitType !== 'all' || keyword.trim() !== '' || filterFavOnly;
+  const hasActiveFilter = selectedCat !== 'all' || selectedProvince !== 'all' || selectedYear !== 'all' || selectedPeriod !== 'all' || selectedUnitName.trim() !== '' || selectedUnitType !== 'all' || keyword.trim() !== '' || filterFavOnly;
 
   const totalPages = Math.max(1, Math.ceil(filteredStories.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -248,8 +277,7 @@ export default function StoryLibraryView() {
               Chuyên mục chủ đề
             </div>
             <div className="space-y-1">
-              {CATEGORY_OPTIONS.map((cat) => {
-                const Icon = cat.icon;
+              {categoryOptions.map((cat) => {
                 const isSelected = selectedCat === cat.id;
                 return (
                   <button
@@ -263,7 +291,7 @@ export default function StoryLibraryView() {
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-amber-300' : 'text-stone-400'}`} />
+                      <BookOpen className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-amber-300' : 'text-stone-400'}`} />
                       <span className="truncate">{cat.label}</span>
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
@@ -271,6 +299,40 @@ export default function StoryLibraryView() {
                 );
               })}
             </div>
+          </div>
+
+          <div className="space-y-1.5 pt-2 border-t border-amber-200/60">
+            <label htmlFor="story-province-filter" className="block text-[11px] font-black uppercase tracking-wider text-stone-500 px-1">
+              Địa phương
+            </label>
+            <select
+              id="story-province-filter"
+              value={selectedProvince}
+              onChange={(e) => setSelectedProvince(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs font-semibold text-stone-800"
+            >
+              <option value="all">Tất cả địa phương</option>
+              {provinceOptions.map((province) => (
+                <option key={province} value={province}>{province}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5 pt-2 border-t border-amber-200/60">
+            <label htmlFor="story-year-filter" className="block text-[11px] font-black uppercase tracking-wider text-stone-500 px-1">
+              Năm sự kiện
+            </label>
+            <select
+              id="story-year-filter"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs font-semibold text-stone-800"
+            >
+              <option value="all">Tất cả năm</option>
+              {yearOptions.map((year) => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
           </div>
 
           {/* Lọc theo Khối đơn vị */}
