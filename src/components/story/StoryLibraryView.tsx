@@ -257,7 +257,7 @@ export default function StoryLibraryView() {
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm tiêu đề, nhân chứng..."
+              placeholder="Tìm tiêu đề, nhân chứng, địa phương, năm..."
               className="w-full pl-10 pr-8 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-900 text-xs font-medium focus:outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100 transition-all"
             />
             {keyword && (

@@ -8,6 +8,9 @@ const isActive = (path: string) => {
   if (path === '/') {
     return currentPath === target || currentPath === withBase('/').replace(/\/+$/, '');
   }
+  if (path === '/thu-vien') {
+    return currentPath.startsWith(target) || currentPath.startsWith(withBase('/truyen/'));
+  }
   return currentPath.startsWith(target);
 };
 
@@ -20,7 +23,7 @@ const navLinks = [
 ];
 ---
 
-<header class="sticky top-0 z-40 bg-[#FAF6F0]/92 backdrop-blur-lg border-b border-amber-200/80 shadow-xs">
+<header class="sticky top-0 z-40 bg-[#FAF6F0]/92 backdrop-blur-lg border-b border-amber-200/80 shadow-xs" style="padding-top: env(safe-area-inset-top, 0px)">
   {/* Dải ruy-băng đỏ cờ - vàng sao thanh mảnh tạo điểm nhấn trang trọng */}
   <div class="h-1 w-full bg-gradient-to-r from-red-800 via-amber-500 to-red-800"></div>
 
@@ -28,7 +31,7 @@ const navLinks = [
     <div class="flex items-center justify-between h-16 sm:h-[68px] gap-2 sm:gap-4">
       
       {/* 1. Logo Đoàn & Tiêu đề đề án gọn gàng, sắc nét */}
-      <a href={withBase('/')} class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+      <a href={withBase('/')} class="flex min-w-0 items-center gap-2 sm:gap-3 shrink group">
         <div class="relative p-1 rounded-xl bg-white/80 border border-amber-200/80 shadow-2xs group-hover:scale-105 transition-transform">
           <img
             src={withBase('/images/thoi-hoa-lua/logo-doan.webp')}
@@ -37,12 +40,12 @@ const navLinks = [
           />
         </div>
 
-        <div class="shrink-0">
+        <div class="min-w-0">
           <div class="text-[9px] sm:text-[10px] font-extrabold text-red-800 uppercase tracking-wider leading-none flex items-center gap-1">
             <span class="text-amber-500">★</span>
             <span>ĐOÀN PHƯỜNG XUÂN HƯƠNG</span>
           </div>
-          <div class="font-serif font-black text-slate-900 text-xs sm:text-sm tracking-tight mt-0.5 group-hover:text-red-800 transition-colors whitespace-nowrap">
+          <div class="font-serif font-black text-slate-900 text-[10px] sm:text-sm tracking-tight mt-0.5 group-hover:text-red-800 transition-colors whitespace-nowrap">
             NHẬT KÝ LÀM THEO LỜI BÁC
           </div>
         </div>
@@ -76,17 +79,24 @@ const navLinks = [
 
       {/* 3. Khung tài khoản & Nút thao tác + Mobile Button */}
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <UserAuthNav client:load />
+        <div class="hidden sm:flex">
+          <UserAuthNav client:load />
+        </div>
 
         {/* Nút mở Menu trên Mobile & Tablet */}
         <button
           id="btnToggleMobileMenu"
           type="button"
           aria-label="Mở menu điều hướng"
-          class="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-700 hover:bg-amber-100 border border-amber-300/80 bg-white/70 transition-colors"
+          aria-expanded="false"
+          aria-controls="mobileMenuDrawer"
+          class="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-amber-100 border border-amber-300/80 bg-white/80 transition-colors touch-manipulation"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg id="mobileMenuOpenIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+          <svg id="mobileMenuCloseIcon" class="hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"></path>
           </svg>
         </button>
       </div>
@@ -95,41 +105,91 @@ const navLinks = [
   </div>
 
   {/* Drawer Menu trên Mobile & Tablet */}
-  <div id="mobileMenuDrawer" class="hidden lg:hidden border-t border-amber-200 bg-[#FAF6F0] px-4 py-3 space-y-1 shadow-lg text-xs sm:text-sm">
-    <a href={withBase('/')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      🏠 Trang chủ
-    </a>
-    <a href={withBase('/thu-vien')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      📖 Thư viện ký ức sống mãi
-    </a>
-    <a href={withBase('/dia-chi-do')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      📍 Địa chỉ Đỏ Đà Lạt
-    </a>
-    <a href={withBase('/dong-thoi-gian')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      ⏳ Dòng thời gian lịch sử
-    </a>
-    <a href={withBase('/ve-de-an')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      ℹ️ Về đề án Nhật ký làm theo lời Bác
-    </a>
-    <a href={withBase('/#don-vi-dong-gop')} class="block px-3 py-2 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
-      🏆 Đơn vị đóng góp (6 khối)
-    </a>
-    <div class="border-t border-amber-200/80 my-1"></div>
-    <a href={withBase('/gui-cau-chuyen')} class="block px-3 py-2 rounded-xl font-bold text-red-800 hover:bg-amber-100">
-      ✍️ Gửi câu chuyện mới
-    </a>
-    <a href={withBase('/quan-tri/duyet-bai')} class="block px-3 py-2 rounded-xl font-semibold text-stone-700 hover:bg-amber-100">
-      🛡️ Ban Quản trị & Duyệt bài
-    </a>
-  </div>
+  <nav id="mobileMenuDrawer" aria-label="Menu điều hướng mở rộng" class="hidden lg:hidden absolute top-full left-0 right-0 max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-amber-200 bg-[#FAF6F0] px-4 py-3 shadow-xl text-sm">
+    <div class="grid grid-cols-1 gap-1">
+      {navLinks.map((item) => (
+        <a
+          href={withBase(item.href)}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+          class={`block min-h-11 px-3 py-3 rounded-xl font-semibold transition-colors ${
+            isActive(item.href) ? 'bg-red-800/10 text-red-900' : 'text-slate-800 hover:bg-amber-100 hover:text-red-700'
+          }`}
+        >
+          {item.label}
+        </a>
+      ))}
+      <a href={withBase('/#don-vi-dong-gop')} class="block min-h-11 px-3 py-3 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
+        Đơn vị đóng góp
+      </a>
+      <a href={withBase('/thu-vien?fav=true')} class="block min-h-11 px-3 py-3 rounded-xl font-semibold text-slate-800 hover:bg-amber-100 hover:text-red-700">
+        Bài viết đã lưu
+      </a>
+      <a href={withBase('/gui-cau-chuyen')} class="block min-h-11 px-3 py-3 rounded-xl font-bold text-red-800 hover:bg-amber-100">
+        Gửi câu chuyện mới
+      </a>
+      <a href={withBase('/quan-tri/duyet-bai')} class="block min-h-11 px-3 py-3 rounded-xl font-semibold text-stone-700 hover:bg-amber-100">
+        Ban Quản trị & Duyệt bài
+      </a>
+    </div>
+  </nav>
 </header>
+
+<nav aria-label="Điều hướng chính trên điện thoại" class="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-amber-200/80 bg-[#fffdf9]/95 shadow-[0_-8px_30px_rgba(70,35,20,0.12)] backdrop-blur-xl" style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.25rem)">
+    <div class="grid h-16 grid-cols-5 items-stretch px-1">
+      <a href={withBase('/')} aria-current={isActive('/') ? 'page' : undefined} class={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold transition-colors touch-manipulation ${isActive('/') ? 'text-red-800' : 'text-stone-500 hover:text-red-800'}`}>
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+        <span class="truncate">Trang chủ</span>
+      </a>
+      <a href={withBase('/thu-vien')} aria-current={isActive('/thu-vien') ? 'page' : undefined} class={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold transition-colors touch-manipulation ${isActive('/thu-vien') ? 'text-red-800' : 'text-stone-500 hover:text-red-800'}`}>
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zm0 0V21m4-14h8m-8 4h8"></path></svg>
+        <span class="truncate">Thư viện</span>
+      </a>
+      <a href={withBase('/dia-chi-do')} aria-current={isActive('/dia-chi-do') ? 'page' : undefined} class={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold transition-colors touch-manipulation ${isActive('/dia-chi-do') ? 'text-red-800' : 'text-stone-500 hover:text-red-800'}`}>
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5" stroke-width="1.8"></circle></svg>
+        <span class="truncate">Địa chỉ Đỏ</span>
+      </a>
+      <a href={withBase('/dong-thoi-gian')} aria-current={isActive('/dong-thoi-gian') ? 'page' : undefined} class={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold transition-colors touch-manipulation ${isActive('/dong-thoi-gian') ? 'text-red-800' : 'text-stone-500 hover:text-red-800'}`}>
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="1.8"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 7v5l3 2"></path></svg>
+        <span class="truncate">Dòng thời gian</span>
+      </a>
+      <a href={withBase('/gui-cau-chuyen')} aria-current={isActive('/gui-cau-chuyen') ? 'page' : undefined} class={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold transition-colors touch-manipulation ${isActive('/gui-cau-chuyen') ? 'text-red-800' : 'text-red-700 hover:text-red-900'}`}>
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
+        <span class="truncate">Gửi bài</span>
+      </a>
+    </div>
+</nav>
 
 <script is:inline>
   const btn = document.getElementById('btnToggleMobileMenu');
   const drawer = document.getElementById('mobileMenuDrawer');
+  const header = btn?.closest('header');
+  const openIcon = document.getElementById('mobileMenuOpenIcon');
+  const closeIcon = document.getElementById('mobileMenuCloseIcon');
+
+  const setMenuOpen = (isOpen) => {
+    if (!btn || !drawer) return;
+    drawer.classList.toggle('hidden', !isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    btn.setAttribute('aria-label', isOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
+    openIcon?.classList.toggle('hidden', isOpen);
+    closeIcon?.classList.toggle('hidden', !isOpen);
+  };
+
   if (btn && drawer) {
-    btn.addEventListener('click', () => {
-      drawer.classList.toggle('hidden');
+    btn.addEventListener('click', () => setMenuOpen(btn.getAttribute('aria-expanded') !== 'true'));
+    drawer.addEventListener('click', (event) => {
+      if (event.target instanceof HTMLAnchorElement) setMenuOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    });
+    document.addEventListener('click', (event) => {
+      if (btn.getAttribute('aria-expanded') === 'true' && header && !header.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) setMenuOpen(false);
     });
   }
 </script>

@@ -91,6 +91,9 @@ CREATE POLICY "Public insert characters" ON public.characters
   FOR INSERT WITH CHECK (true);
 ```
 
+### Bước 2.1: Bật đồng bộ lượt xem và lượt tim
+Sau khi chạy schema ở trên, mở file [supabase/migrations/20261218000000_story_views_and_likes.sql](./supabase/migrations/20261218000000_story_views_and_likes.sql), sao chép toàn bộ nội dung vào một truy vấn mới trong **SQL Editor** và bấm **Run**. Bước này bắt buộc để lượt xem và lượt tim được đồng bộ giữa các thiết bị. Thực hiện tương tự trên project hiện có khi cập nhật ứng dụng. Lượt tim được giới hạn một lượt trên mỗi trình duyệt/thiết bị cho từng bài viết; xóa dữ liệu trình duyệt có thể tạo mã thiết bị mới.
+
 ### Bước 3: Lấy API Key
 1. Bấm vào biểu tượng **Project Settings** (bánh răng ở góc dưới bên trái).
 2. Chọn mục **API**.

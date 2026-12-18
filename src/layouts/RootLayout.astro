@@ -22,7 +22,7 @@ const {
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
 
@@ -53,7 +53,7 @@ const {
   <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-red-600 selection:text-white">
     <Header />
     
-    <main class="flex-1">
+    <main class="flex-1 mobile-nav-clearance">
       <slot />
     </main>
 

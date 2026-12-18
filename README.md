@@ -22,6 +22,8 @@ Dự án **"Nhật Ký Thanh Niên Làm Theo Lời Bác"** là nền tảng web 
    - Album hiển thị ảnh đa chiều chuẩn Facebook (`FacebookImageGrid`).
 7. **Hàng Đợi Kiểm Duyệt Hai Tầng (`AdminModerationQueue`):** Tiền kiểm bài viết trước khi xuất bản, hỗ trợ duyệt bài, từ chối kèm lý do hoặc gỡ bài.
 8. **Đọc Chi Tiết & Khắc Phục Lỗi 404 Tuyệt Đối (`ClientStoryViewer` + `404.astro`):** Mọi bài viết vừa đăng hoặc vừa duyệt từ trình duyệt đều được xem tức thì không có độ trễ, không bao giờ bị lỗi 404.
+9. **Thanh Công Cụ Bài Viết (`StoryReaderToolbar`):** Điều chỉnh và lưu cỡ chữ, lưu bài yêu thích, chia sẻ liên kết, hiển thị lượt xem và lưu tiến độ để đọc tiếp. Thư viện hỗ trợ tìm kiếm không dấu và lọc theo nhân chứng, địa phương, năm, chuyên mục.
+10. **Điều Hướng Ưu Tiên Di Động (`Header`):** Thanh điều hướng nhanh cố định phía dưới, menu mở rộng dễ chạm và vùng an toàn phù hợp cho iPhone, Android.
 
 ---
 

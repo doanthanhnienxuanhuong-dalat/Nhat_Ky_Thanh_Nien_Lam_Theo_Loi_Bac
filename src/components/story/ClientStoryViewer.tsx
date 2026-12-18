@@ -9,9 +9,9 @@ import {
 import { formatDate, withBase, resolveImageUrl } from '@/lib/utils';
 import { renderStoryContent } from '@/lib/renderContent';
 import FacebookImageGrid from '@/components/story/FacebookImageGrid';
+import StoryReaderToolbar from '@/components/story/StoryReaderToolbar';
 import StoryActionToolbar from '@/components/story/StoryActionToolbar';
-import { incrementStoryViews } from '@/lib/supabase';
-import { ArrowLeft, MapPin, Calendar, AlertTriangle, ShieldCheck, Eye } from 'lucide-react';
+import { ArrowLeft, MapPin, Calendar, AlertTriangle, ShieldCheck } from 'lucide-react';
 
 interface Props {
   initialSlug?: string;
@@ -21,13 +21,6 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
   const [canPreviewUnpublished, setCanPreviewUnpublished] = useState(false);
-  const [viewsCount, setViewsCount] = useState<number>(0);
-
-  useEffect(() => {
-    if (story?.id) {
-      incrementStoryViews(story.id).then((v) => setViewsCount(v)).catch(() => {});
-    }
-  }, [story?.id]);
 
   useEffect(() => {
     let slug = initialSlug;
@@ -202,10 +195,6 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
           <span className="text-slate-500">
             • Ngày tạo: {formatDate(story.published_at || story.created_at)}
           </span>
-          <span className="inline-flex items-center gap-1 text-slate-600 font-semibold">
-            <Eye className="w-3.5 h-3.5 text-red-700" />
-            <span>{viewsCount || 1} lượt đọc</span>
-          </span>
         </div>
 
         <h1 className="font-serif font-black text-2xl sm:text-4xl text-slate-900 leading-tight mb-5">
@@ -261,6 +250,8 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
           </div>
         )
       )}
+
+      <StoryReaderToolbar storyId={story.id} initialLikesCount={story.likes_count || 0} />
 
       {/* Nội dung bài viết */}
       <div id="story-body-content" className="prose max-w-none text-slate-800 leading-relaxed font-serif text-[18px] transition-all">

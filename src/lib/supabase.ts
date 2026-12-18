@@ -360,31 +360,125 @@ export async function uploadImageToSupabaseStorage(dataUrlOrBlob: Blob | string)
   }
 }
 
+const STORY_VIEWS_STORAGE_PREFIX = 'dtn_views_';
+const STORY_LIKES_STORAGE_KEY = 'dtn_story_likes_v1';
+const STORY_VOTER_ID_STORAGE_KEY = 'dtn_story_voter_id_v1';
+
+export interface StoryLikeState {
+  likesCount: number;
+  isLiked: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function toCount(value: unknown): number {
+  const count = typeof value === 'number' ? value : Number(value);
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new Error('Supabase returned an invalid counter value.');
+  }
+  return count;
+}
+
+function parseLikeState(value: unknown): StoryLikeState {
+  const row = Array.isArray(value) ? value[0] : value;
+  if (!isRecord(row) || typeof row.is_liked !== 'boolean') {
+    throw new Error('Supabase returned an invalid story reaction.');
+  }
+  return {
+    likesCount: toCount(row.likes_count),
+    isLiked: row.is_liked,
+  };
+}
+
+function readLocalLikes(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORY_LIKES_STORAGE_KEY) || '[]');
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function getStoryVoterId(): string {
+  if (typeof window === 'undefined') {
+    throw new Error('Story reactions are only available in a browser.');
+  }
+
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  try {
+    const storedId = localStorage.getItem(STORY_VOTER_ID_STORAGE_KEY);
+    if (storedId && uuidPattern.test(storedId)) return storedId;
+
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const voterId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    localStorage.setItem(STORY_VOTER_ID_STORAGE_KEY, voterId);
+    return voterId;
+  } catch (error) {
+    throw new Error('Không thể lưu mã thiết bị để đồng bộ lượt tim.', { cause: error });
+  }
+}
+
 /**
- * Tăng lượt đọc thực tế (views_count) cho bài viết trên Supabase & LocalStorage
+ * Tăng lượt xem nguyên tử trên Supabase để số liệu được chia sẻ giữa các thiết bị.
  */
 export async function incrementStoryViews(storyId: string): Promise<number> {
-  const key = `dtn_views_${storyId}`;
-  let localViews = 1;
-  if (typeof window !== 'undefined') {
-    localViews = Number(localStorage.getItem(key) || '0') + 1;
+  if (!storyId) throw new Error('Story id is required.');
+
+  if (!isSupabaseConfigured()) {
+    const key = `${STORY_VIEWS_STORAGE_PREFIX}${storyId}`;
+    const previousViews = toCount(Number(localStorage.getItem(key) || '0'));
+    const localViews = toCount(previousViews + 1);
     localStorage.setItem(key, String(localViews));
-  }
-
-  if (!isSupabaseConfigured()) return localViews;
-  try {
-    const client = getSupabase();
-    const { data } = await client
-      .from('stories')
-      .select('views_count')
-      .eq('id', storyId)
-      .limit(1)
-      .maybeSingle();
-
-    const nextViews = ((data as any)?.views_count || 0) + 1;
-    await client.from('stories').update({ views_count: nextViews }).eq('id', storyId);
-    return nextViews;
-  } catch {
     return localViews;
   }
+
+  const { data, error } = await getSupabase().rpc('record_story_view', {
+    p_story_id: storyId,
+  });
+  if (error) throw new Error(`Không thể đồng bộ lượt xem: ${error.message}`);
+  return toCount(data);
+}
+
+export async function getStoryLikeState(storyId: string): Promise<StoryLikeState> {
+  if (!storyId) throw new Error('Story id is required.');
+
+  if (!isSupabaseConfigured()) {
+    const liked = readLocalLikes().includes(storyId);
+    return { likesCount: liked ? 1 : 0, isLiked: liked };
+  }
+
+  const { data, error } = await getSupabase().rpc('get_story_like_state', {
+    p_story_id: storyId,
+    p_device_id: getStoryVoterId(),
+  });
+  if (error) throw new Error(`Không thể tải trạng thái lượt tim: ${error.message}`);
+  return parseLikeState(data);
+}
+
+export async function toggleStoryLike(storyId: string): Promise<StoryLikeState> {
+  if (!storyId) throw new Error('Story id is required.');
+
+  if (!isSupabaseConfigured()) {
+    const likedStories = readLocalLikes();
+    const wasLiked = likedStories.includes(storyId);
+    const nextLikes = wasLiked
+      ? likedStories.filter((id) => id !== storyId)
+      : [...likedStories, storyId];
+    localStorage.setItem(STORY_LIKES_STORAGE_KEY, JSON.stringify(nextLikes));
+    return { likesCount: wasLiked ? 0 : 1, isLiked: !wasLiked };
+  }
+
+  const { data, error } = await getSupabase().rpc('toggle_story_like', {
+    p_story_id: storyId,
+    p_device_id: getStoryVoterId(),
+  });
+  if (error) throw new Error(`Không thể cập nhật lượt tim: ${error.message}`);
+  return parseLikeState(data);
 }

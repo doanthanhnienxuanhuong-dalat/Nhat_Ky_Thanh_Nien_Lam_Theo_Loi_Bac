@@ -30,6 +30,16 @@
   .font-serif {
     font-family: 'Merriweather', 'Lora', Georgia, serif;
   }
+
+  .mobile-nav-clearance {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 1024px) {
+    .mobile-nav-clearance {
+      padding-bottom: 0;
+    }
+  }
 }
 
 /* Thẻ bài viết chuẩn Enterprise hiện đại */
