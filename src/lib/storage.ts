@@ -507,19 +507,6 @@ const STORAGE_KEY_CUSTOM_STORIES = 'dtn_hcm_custom_stories_v6'; // Chỉ lưu b�
 const STORAGE_KEY_CLOUD_STORIES = 'dtn_hcm_cloud_stories_v6';
 const STORAGE_KEY_DELETED_IDS = 'dtn_hcm_deleted_stories_v6';
 const STORAGE_KEY_FAVS = 'dtn_hcm_favorites_v5';
-const STORAGE_KEY_READER_FONT_SIZE = 'dtn_hcm_reader_font_size_v1';
-const STORAGE_KEY_READING_PROGRESS = 'dtn_hcm_reading_progress_v1';
-
-function readStoryReadingProgresses(): Record<string, number> {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY_READING_PROGRESS) || '{}');
-    return stored && typeof stored === 'object' && !Array.isArray(stored)
-      ? stored as Record<string, number>
-      : {};
-  } catch {
-    return {};
-  }
-}
 
 const SEED_ID_SET = new Set(ALL_SEED_STORIES.map((s) => s.id));
 
@@ -982,55 +969,6 @@ export function getFavoriteIds(): string[] {
   }
 }
 export const getFavoriteStoryIds = getFavoriteIds;
-
-export function getReaderFontSize(): number {
-  if (typeof window === 'undefined') return 18;
-  try {
-    const storedSize = Number(localStorage.getItem(STORAGE_KEY_READER_FONT_SIZE));
-    return Number.isFinite(storedSize) && storedSize >= 14 && storedSize <= 28 ? storedSize : 18;
-  } catch {
-    return 18;
-  }
-}
-
-export function setReaderFontSize(fontSize: number): void {
-  if (typeof window === 'undefined' || !Number.isFinite(fontSize) || fontSize < 14 || fontSize > 28) return;
-  try {
-    localStorage.setItem(STORAGE_KEY_READER_FONT_SIZE, String(fontSize));
-  } catch (error) {
-    console.warn('Không thể lưu cỡ chữ đọc bài:', error);
-  }
-}
-
-export function getStoryReadingProgress(storyId: string): number | null {
-  if (typeof window === 'undefined') return null;
-  const progress = readStoryReadingProgresses()[storyId];
-  return typeof progress === 'number' && Number.isFinite(progress) && progress >= 0 && progress <= 1
-    ? progress
-    : null;
-}
-
-export function setStoryReadingProgress(storyId: string, progress: number): void {
-  if (typeof window === 'undefined' || !storyId || !Number.isFinite(progress)) return;
-  try {
-    const progressByStory = readStoryReadingProgresses();
-    progressByStory[storyId] = Math.max(0, Math.min(1, progress));
-    localStorage.setItem(STORAGE_KEY_READING_PROGRESS, JSON.stringify(progressByStory));
-  } catch (error) {
-    console.warn('Không thể lưu tiến độ đọc bài:', error);
-  }
-}
-
-export function clearStoryReadingProgress(storyId: string): void {
-  if (typeof window === 'undefined' || !storyId) return;
-  try {
-    const progressByStory = readStoryReadingProgresses();
-    delete progressByStory[storyId];
-    localStorage.setItem(STORAGE_KEY_READING_PROGRESS, JSON.stringify(progressByStory));
-  } catch (error) {
-    console.warn('Không thể xóa tiến độ đọc bài:', error);
-  }
-}
 
 export function toggleFavorite(storyId: string): boolean {
   const favs = getFavoriteIds();

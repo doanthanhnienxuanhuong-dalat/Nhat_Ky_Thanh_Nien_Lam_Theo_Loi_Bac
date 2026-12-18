@@ -1,6 +1,5 @@
 ---
 import RootLayout from '@/layouts/RootLayout.astro';
-import StoryReaderToolbar from '@/components/story/StoryReaderToolbar';
 import StoryActionToolbar from '@/components/story/StoryActionToolbar';
 import FacebookImageGrid from '@/components/story/FacebookImageGrid';
 import { SEED_STORIES, type Story } from '@/lib/storage';
@@ -107,14 +106,6 @@ const { story } = Astro.props;
         </div>
       )
     )}
-
-    <!-- Thanh công cụ tương tác: Nghe đọc tiếng Việt, chỉnh cỡ chữ, bookmark, share -->
-    <StoryReaderToolbar 
-      client:load 
-      storyId={story.id} 
-      storyTitle={story.title} 
-      storyContent={story.summary + ' ' + story.body} 
-    />
 
     <!-- Nội dung bài viết đầy đủ -->
     <div 

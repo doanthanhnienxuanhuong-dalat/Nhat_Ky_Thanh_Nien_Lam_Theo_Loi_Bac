@@ -9,10 +9,9 @@ import {
 import { formatDate, withBase, resolveImageUrl } from '@/lib/utils';
 import { renderStoryContent } from '@/lib/renderContent';
 import FacebookImageGrid from '@/components/story/FacebookImageGrid';
-import StoryReaderToolbar from '@/components/story/StoryReaderToolbar';
 import StoryActionToolbar from '@/components/story/StoryActionToolbar';
 import { incrementStoryViews } from '@/lib/supabase';
-import { ArrowLeft, Clock, MapPin, Calendar, AlertTriangle, ShieldCheck, Eye } from 'lucide-react';
+import { ArrowLeft, MapPin, Calendar, AlertTriangle, ShieldCheck, Eye } from 'lucide-react';
 
 interface Props {
   initialSlug?: string;
@@ -262,13 +261,6 @@ export default function ClientStoryViewer({ initialSlug }: Props) {
           </div>
         )
       )}
-
-      {/* Thanh công cụ đọc to, chỉnh cỡ chữ, bookmark */}
-      <StoryReaderToolbar
-        storyId={story.id}
-        storyTitle={story.title}
-        storyContent={story.summary + ' ' + story.body}
-      />
 
       {/* Nội dung bài viết */}
       <div id="story-body-content" className="prose max-w-none text-slate-800 leading-relaxed font-serif text-[18px] transition-all">
