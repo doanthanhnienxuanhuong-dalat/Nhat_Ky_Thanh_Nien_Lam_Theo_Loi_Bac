@@ -2,6 +2,7 @@
 import Header from '@/components/common/Header.astro';
 import Footer from '@/components/common/Footer.astro';
 import PWAInstallPrompt from '@/components/common/PWAInstallPrompt';
+import CommemorationPreloader from '@/components/common/CommemorationPreloader';
 import { withBase } from '@/lib/utils';
 import '@/styles/global.css';
 
@@ -51,6 +52,7 @@ const {
     />
   </head>
   <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-red-600 selection:text-white">
+    <CommemorationPreloader client:load />
     <Header />
     
     <main class="flex-1 mobile-nav-clearance">

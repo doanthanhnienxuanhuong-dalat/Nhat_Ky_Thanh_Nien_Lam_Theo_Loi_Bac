@@ -6,6 +6,7 @@ import { isCloudinaryConfigured, uploadImageToCloudinary } from '@/lib/cloudinar
 import { isSupabaseConfigured, uploadImageToSupabaseStorage } from '@/lib/supabase';
 
 const ARCHIVE_PRESETS = [
+  { label: '80 năm Ngày Toàn quốc kháng chiến', url: '/images/thoi-hoa-lua/80-nam-ngay-toan-quoc-khang-chien.png' },
   { label: 'Thời hoa lửa - Bác Hồ & Thanh niên', url: '/images/thoi-hoa-lua-hero.jpg' },
   { label: 'Chiến sĩ gìn giữ Trường Sa', url: '/images/truong-sa-chu-quyen.jpg' },
   { label: 'Chiến dịch Điện Biên Phủ 1954', url: '/images/thoi-hoa-lua/story-chien-dich-dien-bien-phu.jpg' },

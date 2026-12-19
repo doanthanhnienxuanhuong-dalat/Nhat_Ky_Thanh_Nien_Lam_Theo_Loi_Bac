@@ -134,3 +134,69 @@ select option {
 .animate-fade-in-up {
   animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+@keyframes anniversaryOverlayEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes anniversaryCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes anniversaryOverlayLeave {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes anniversaryCardLeave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+.anniversary-overlay-enter {
+  animation: anniversaryOverlayEnter 0.32s ease-out both;
+}
+
+.anniversary-card-enter {
+  animation: anniversaryCardEnter 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anniversary-overlay-leave {
+  animation: anniversaryOverlayLeave 0.38s ease-in both;
+}
+
+.anniversary-card-leave {
+  animation: anniversaryCardLeave 0.38s ease-in both;
+}
+
+.commemoration-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.commemoration-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anniversary-overlay-enter,
+  .anniversary-card-enter,
+  .anniversary-overlay-leave,
+  .anniversary-card-leave {
+    animation-duration: 0.01ms;
+  }
+}
